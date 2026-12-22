@@ -1,0 +1,22 @@
+{
+  "name": "Santidle — La Tournée du Père Noël",
+  "short_name": "Santidle",
+  "description": "RPG Idle de Noël façon Taskbar Hero avec le Père Noël, Rodolphe et le Lutin d'Atelier.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07101f",
+  "theme_color": "#0b1526",
+  "icons": [
+    {
+      "src": "./assets/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/gift.webp",
+      "sizes": "137x144",
+      "type": "image/webp"
+    }
+  ]
+}

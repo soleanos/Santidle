@@ -1449,27 +1449,631 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
 }
 
 /* ==========================================================================
-   Responsive Polish & Reduced Motion
+   Mobile Native-Game Layouts (Portrait & Landscape "Legend of Mushroom" Style)
    ========================================================================== */
 
-@media (max-width: 760px) {
-  .top-bar {
-    padding: 10px 12px;
+/* 1. Mobile Portrait (Phones <= 720px tall vertical game cockpit, zero page scroll) */
+@media (max-width: 720px) and (orientation: portrait) {
+  html,
+  body {
+    height: 100dvh;
+    overflow: hidden;
   }
+
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    max-width: 100%;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .top-bar {
+    flex-wrap: nowrap;
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .currency-bar {
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .metric-chip {
+    min-width: 0;
+    padding: 4px 7px;
+    gap: 4px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .metric-chip img {
+    width: 16px;
+    height: 16px;
+  }
+
+  .metric-label {
+    display: none;
+  }
+
+  .metric-value {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    height: 31px;
+    width: 31px;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .btn-label {
+    display: none;
+  }
+
+  .btn-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  #btn-mode-toggle {
+    display: none;
+  }
+
+  .game-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  .hero-strip-frame {
+    flex: 0 0 auto;
+    border-radius: 16px;
+  }
+
+  .strip-header {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .stage-identity {
+    gap: 6px;
+  }
+
+  .stage-level-tag {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+
+  .stage-biome-name {
+    font-size: 0.88rem;
+  }
+
+  .stage-status-pill {
+    display: none;
+  }
+
+  .route-nodes {
+    gap: 3px;
+  }
+
+  .route-node {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    font-size: 0.64rem;
+  }
+
+  .canvas-viewport {
+    height: clamp(162px, 27dvh, 224px);
+  }
+
+  .canvas-hint {
+    font-size: 0.67rem;
+    padding: 4px 9px;
+    bottom: 7px;
+    max-width: calc(100% - 16px);
+    white-space: normal;
+    text-align: center;
+  }
+
+  .vitals-ribbon {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .bars-pair {
+    grid-template-columns: 1.2fr 0.9fr;
+    gap: 8px;
+  }
+
+  .hp-header {
+    font-size: 0.7rem;
+  }
+
+  .hp-track {
+    height: 8px;
+  }
+
+  .stat-micro-row {
+    gap: 4px 10px;
+    font-size: 0.68rem;
+  }
+
+  .skills-cluster {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 6px;
+  }
+
+  .skill-btn {
+    min-width: 0;
+    padding: 6px 6px;
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .skill-key {
+    display: none;
+  }
+
+  .skill-name {
+    display: none;
+  }
+
+  .skill-icon {
+    font-size: 1.15rem;
+  }
+
+  .skill-desc {
+    font-size: 0.7rem;
+  }
+
+  .autocast-btn {
+    height: 36px;
+    padding: 0 9px;
+    font-size: 0.7rem;
+  }
+
+  /* Bottom Scrollable Upgrade List ("Legend of Mushroom" row cards) */
+  .command-dock {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 9px 10px;
+    border-radius: 16px;
+  }
+
+  .dock-header {
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  .dock-heading {
+    font-size: 0.92rem;
+  }
+
+  .dock-subtitle {
+    display: none;
+  }
+
+  .upgrades-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow-y: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    padding-right: 2px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .upgrade-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 9px;
+    gap: 8px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+
+  .upgrade-head {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .upgrade-emblem {
+    width: 34px;
+    height: 34px;
+  }
+
+  .upgrade-lvl {
+    align-self: center;
+    font-size: 0.65rem;
+  }
+
+  .buy-btn {
+    width: auto;
+    min-width: 96px;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 10px;
+    font-size: 0.73rem;
+  }
+}
+
+/* 2. Mobile Landscape (Widescreen Split Cockpit — like Legend of Mushroom / Taskbar Hero!) */
+@media (orientation: landscape) and (max-height: 560px) {
+  html,
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body[data-mode="taskbar"] .taskbar-sky-banner {
+    display: none;
+  }
+
+  body[data-mode="taskbar"] .command-dock {
+    display: flex;
+  }
+
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    max-width: 100%;
+    padding:
+      max(6px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .top-bar {
+    flex-wrap: nowrap;
+    padding: 4px 10px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .currency-bar {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .metric-chip {
+    min-width: 0;
+    padding: 3px 8px;
+    gap: 5px;
+    border-radius: 8px;
+  }
+
+  .metric-chip img {
+    width: 16px;
+    height: 16px;
+  }
+
+  .metric-label {
+    display: none;
+  }
+
+  .metric-value {
+    font-size: 0.82rem;
+  }
+
+  .top-actions {
+    gap: 5px;
+  }
+
+  .icon-btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.75rem;
+    border-radius: 8px;
+  }
+
+  .btn-label {
+    display: none;
+  }
+
+  .btn-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  #btn-mode-toggle {
+    display: none;
+  }
+
+  /* 2-Column Split Cockpit: Left = Wide Panoramic Arena + Skills, Right = Scrollable Upgrade List */
+  .game-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(248px, 0.92fr);
+    gap: 8px;
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .hero-strip-frame {
+    height: 100%;
+    min-height: 0;
+    border-radius: 14px;
+  }
+
+  .strip-header {
+    flex-wrap: nowrap;
+    padding: 4px 9px;
+    gap: 6px;
+  }
+
+  .stage-identity {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .stage-level-tag {
+    padding: 2px 6px;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .stage-biome-name {
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stage-status-pill {
+    display: none;
+  }
+
+  .retry-boss-btn {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .route-nodes {
+    gap: 3px;
+  }
+
+  .route-node {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    font-size: 0.63rem;
+  }
+
+  .canvas-viewport,
+  body[data-mode="taskbar"] .canvas-viewport {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 115px;
+  }
+
+  .canvas-hint {
+    font-size: 0.68rem;
+    padding: 3px 9px;
+    bottom: 6px;
+  }
+
+  .vitals-ribbon {
+    grid-template-columns: minmax(160px, 1fr) auto;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .bars-pair {
+    grid-template-columns: 1.25fr 0.9fr;
+    gap: 6px;
+  }
+
+  .hp-header {
+    font-size: 0.66rem;
+  }
+
+  .hp-track {
+    height: 7px;
+  }
+
+  .stat-micro-row {
+    gap: 4px 8px;
+    font-size: 0.65rem;
+  }
+
+  .skills-cluster {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+
+  .skill-btn {
+    min-width: 58px;
+    padding: 5px 7px;
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .skill-key,
+  .skill-name {
+    display: none;
+  }
+
+  .skill-icon {
+    font-size: 1.05rem;
+  }
+
+  .skill-desc {
+    font-size: 0.66rem;
+  }
+
+  .autocast-btn {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+  }
+
+  /* Right Column: Scrollable Upgrade List */
+  .command-dock {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .dock-header {
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+
+  .dock-heading {
+    font-size: 0.86rem;
+  }
+
+  .dock-subtitle {
+    display: none;
+  }
+
+  .mult-btn {
+    padding: 4px 7px;
+    font-size: 0.7rem;
+  }
+
+  .upgrades-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    padding-right: 2px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .upgrade-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .upgrade-head {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .upgrade-emblem {
+    width: 30px;
+    height: 30px;
+    font-size: 1.05rem;
+  }
+
+  .upgrade-emblem img {
+    max-width: 24px;
+    max-height: 24px;
+  }
+
+  .upgrade-name {
+    font-size: 0.76rem;
+  }
+
+  .upgrade-effect {
+    font-size: 0.64rem;
+    margin-top: 1px;
+  }
+
+  .upgrade-lvl {
+    font-size: 0.62rem;
+    padding: 2px 5px;
+    align-self: center;
+  }
+
+  .buy-btn {
+    width: auto;
+    min-width: 68px;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 7px;
+    font-size: 0.68rem;
+  }
+
+  .buy-btn-action {
+    font-size: 0.64rem;
+  }
+}
+
+/* Tablet / medium screens */
+@media (max-width: 900px) and (min-width: 721px) and (min-height: 561px) {
   .btn-label {
     display: none;
   }
   .metric-chip {
     min-width: 0;
     padding: 5px 10px;
-  }
-  .route-nodes {
-    gap: 4px;
-  }
-  .route-node {
-    min-width: 22px;
-    padding: 0 5px;
-    font-size: 0.68rem;
   }
 }
 
@@ -1485,3 +2089,4 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
     transition-duration: 80ms;
   }
 }
+

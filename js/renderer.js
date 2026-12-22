@@ -164,7 +164,11 @@ export class SantidleRenderer {
     ctx.fillStyle = groundGrad;
     ctx.fillRect(0, groundY - 22, w, h - groundY + 22);
 
-    const unitSize = Math.min(h * 0.56, 136);
+    const isCompactW = w < 540;
+    const unitSize = Math.min(h * 0.56, w * (isCompactW ? 0.21 : 0.16), 136);
+    const santaScreenX = (isCompactW ? 0.36 : engine.santaX) * w;
+    const reindeerGap = isCompactW ? 0.145 : 0.108;
+    const elfGap = isCompactW ? 0.265 : 0.198;
     const isMoving =
       engine.phase === 'travel' ||
       engine.phase === 'approach_house' ||
@@ -178,7 +182,6 @@ export class SantidleRenderer {
       const hx = engine.houseX * w;
       const houseSize = unitSize * 1.38;
 
-      // Rising soft smoke puffs behind/above chimney
       for (const sm of engine.chimneySmoke) {
         const a = Math.max(0, (sm.life / sm.maxLife) * 0.45);
         ctx.save();
@@ -196,7 +199,7 @@ export class SantidleRenderer {
 
     // 7. Workshop Elf Companion (when unlocked)
     if (engine.state.upgrades.elf > 0) {
-      const ex = (engine.santaX - 0.195) * w + engine.elfLunge * 15;
+      const ex = Math.max(24, santaScreenX - elfGap * w) + engine.elfLunge * 14;
       const wave = isMoving ? Math.sin(this.time * 11 * speedMul + 2.1) : Math.sin(this.time * 3.8 + 1);
       const bob = isMoving ? Math.abs(wave) * 6.5 : wave * 2.2;
       const sqY = isMoving ? 1 - Math.abs(wave) * 0.05 : 1;
@@ -210,7 +213,7 @@ export class SantidleRenderer {
 
     // 8. Rudolph Companion (when unlocked)
     if (engine.state.upgrades.reindeer > 0) {
-      const rx = (engine.santaX - 0.105) * w + engine.reindeerLunge * 18;
+      const rx = Math.max(36, santaScreenX - reindeerGap * w) + engine.reindeerLunge * 16;
       const wave = isMoving ? Math.sin(this.time * 10.2 * speedMul + 1.1) : Math.sin(this.time * 3.5);
       const bob = isMoving ? Math.abs(wave) * 7.5 : wave * 2.5;
       const sqY = isMoving ? 1 - Math.abs(wave) * 0.045 : 1;
@@ -224,7 +227,7 @@ export class SantidleRenderer {
 
     // 9. Santa Claus Hero
     {
-      const sx = engine.santaX * w + engine.santaLunge * 26;
+      const sx = santaScreenX + engine.santaLunge * (isCompactW ? 18 : 26);
       const wave = isMoving ? Math.sin(this.time * 9.5 * speedMul) : Math.sin(this.time * 3.2);
       const bob = isMoving ? Math.abs(wave) * 8 : wave * 2.2;
       const sqY = isMoving ? 1 - Math.abs(wave) * 0.055 : 1 + engine.santaLunge * 0.06;
@@ -253,7 +256,8 @@ export class SantidleRenderer {
     if (engine.enemy && engine.phase === 'combat') {
       const en = engine.enemy;
       const knockback = engine.enemyHitFlash * 9;
-      const ex = engine.enemyX * w - engine.enemyLunge * 24 + knockback;
+      const mappedEnemyNorm = isCompactW ? Math.min(1.08, engine.enemyX + 0.07) : engine.enemyX;
+      const ex = mappedEnemyNorm * w - engine.enemyLunge * (isCompactW ? 16 : 24) + knockback;
       const eSize = unitSize * en.scale;
       const bob = en.stunTimer > 0 ? 0 : Math.sin(this.time * 4.2 + 0.7) * 3;
       const tilt =

@@ -133,6 +133,9 @@ const ui = {
   soundBtn: document.getElementById('btn-sound'),
   soundOnIcon: document.getElementById('icon-sound-on'),
   soundOffIcon: document.getElementById('icon-sound-off'),
+  fullscreenBtn: document.getElementById('btn-fullscreen'),
+  fsEnterIcon: document.getElementById('icon-fs-enter'),
+  fsExitIcon: document.getElementById('icon-fs-exit'),
   autoCastBtn: document.getElementById('btn-autocast'),
 
   relicsBtn: document.getElementById('btn-relics'),
@@ -237,6 +240,67 @@ ui.autoCastBtn.addEventListener('click', () => {
   syncAutoCastButton();
   engine.save();
 });
+
+/* Fullscreen & Mobile Landscape Lock */
+function syncFullscreenButton() {
+  const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  ui.fullscreenBtn.setAttribute('aria-pressed', String(active));
+  ui.fsEnterIcon.hidden = active;
+  ui.fsExitIcon.hidden = !active;
+}
+
+ui.fullscreenBtn.addEventListener('click', async () => {
+  const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  try {
+    if (!isFs) {
+      const root = document.documentElement;
+      if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' });
+      } else if (root.webkitRequestFullscreen) {
+        await root.webkitRequestFullscreen();
+      } else {
+        engine.showToast('📱 Tournez votre téléphone en mode paysage pour jouer en plein écran !');
+        return;
+      }
+      // Lock to landscape on mobile / coarse-pointer devices
+      if (window.matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
+        try {
+          await screen.orientation.lock('landscape');
+        } catch {}
+      }
+    } else {
+      if (screen.orientation?.unlock) {
+        try {
+          screen.orientation.unlock();
+        } catch {}
+      }
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        await document.webkitExitFullscreen();
+      }
+    }
+  } catch {
+    engine.showToast('📱 Tournez votre téléphone en paysage pour la vue large !');
+  } finally {
+    syncFullscreenButton();
+    requestAnimationFrame(() => renderer.resize());
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  syncFullscreenButton();
+  requestAnimationFrame(() => renderer.resize());
+});
+
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    renderer.resize();
+    renderer.resizeSnow();
+  }, 150);
+});
+
+syncFullscreenButton();
 
 let hasClickedCanvas = false;
 function fireClickThrow(normX = 0.68, normY = 0.6) {
@@ -438,8 +502,7 @@ function syncUi() {
 
   ui.gifts.textContent = formatNum(s.giftsDelivered);
   ui.candy.textContent = formatNum(s.candy);
-  const showStars = s.stars > 0 || engine.getPendingPrestigeStars() > 0;
-  ui.chipStars.hidden = !showStars;
+  ui.chipStars.hidden = s.stars <= 0;
   ui.stars.textContent = `${s.stars} ★`;
   ui.relicsBadge.hidden = !(engine.unseenRelics || engine.getPendingPrestigeStars() > 0);
 
@@ -482,10 +545,10 @@ function syncUi() {
   ui.feverFill.classList.toggle('is-active', engine.feverActive > 0);
   ui.feverBarWrap.setAttribute('aria-valuenow', String(Math.round(feverPct)));
   if (engine.feverActive > 0) {
-    ui.feverLabel.textContent = '✨ Féerie active !';
+    ui.feverLabel.textContent = '✨ Féerie !';
     ui.feverText.textContent = `${Math.ceil(engine.feverActive)}s`;
   } else {
-    ui.feverLabel.textContent = 'Féerie de Noël';
+    ui.feverLabel.textContent = 'Féerie';
     ui.feverText.textContent = `${Math.floor(feverPct)}%`;
   }
 

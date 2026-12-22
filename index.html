@@ -2,12 +2,17 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Santidle — La Tournée du Père Noël | RPG Idle Taskbar Hero</title>
   <meta name="description" content="Santidle est un RPG idle de Noël en mode Taskbar Hero : accompagnez le Père Noël, Rodolphe et le Lutin d'Atelier à travers 5 biomes enneigés, brisez les boss, attrapez le Traîneau Doré et livrez tous les cadeaux par la cheminée !">
   <meta name="theme-color" content="#0b1526">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/favicon.png">
   <link rel="preload" as="image" href="./assets/bg_village.webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/santa.webp" fetchpriority="high">
 
@@ -127,6 +132,27 @@
 
         <button
           type="button"
+          id="btn-fullscreen"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Passer en plein écran paysage"
+        >
+          <svg id="icon-fs-enter" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <svg id="icon-fs-exit" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
           id="btn-settings"
           class="icon-btn"
           aria-label="Ouvrir les options et la sauvegarde"
@@ -201,7 +227,7 @@
           ></canvas>
 
           <div class="canvas-hint" id="canvas-hint" aria-hidden="true">
-            Cliquez ou appuyez sur <kbd>Espace</kbd> pour lancer un cadeau et briser les Boss !
+            Tapez l'écran ou <kbd>Espace</kbd> pour lancer un cadeau !
           </div>
 
           <div class="strip-toast" id="strip-toast" role="status" aria-live="polite" hidden></div>
@@ -223,7 +249,7 @@
 
               <div class="bar-col bar-col--fever">
                 <div class="hp-header">
-                  <span class="hp-title fever-title" id="ui-fever-label">Féerie de Noël</span>
+                  <span class="hp-title fever-title" id="ui-fever-label">Féerie</span>
                   <span class="hp-numbers fever-numbers" id="ui-fever-text">0%</span>
                 </div>
                 <div class="hp-track fever-track" role="progressbar" aria-label="Jauge de Féerie de Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ui-fever-bar-wrap">
