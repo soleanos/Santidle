@@ -1,8 +1,7 @@
 /* ==========================================================================
-   Santidle v2 — Cozy Festive Web Audio Synthesizer + Music Box Melody
+   Santidle v3 — Cozy Festive Web Audio Synthesizer + RPG SFX & Music Box
    ========================================================================== */
 
-// Gentle festive winter celesta motif (frequencies in Hz, null = rest)
 const MUSIC_BOX_NOTES = [
   659.25, 659.25, 659.25, null,
   659.25, 659.25, 659.25, null,
@@ -132,6 +131,49 @@ export class FestiveAudio {
     if (isCrit) {
       this.playBell(1318.5, 0.045, 0.18, 0.01);
     }
+  }
+
+  playPolarSlam() {
+    if (!this.enabled) return;
+    this._ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+    gain.gain.setValueAtTime(0.075, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+    this.playBell(1046.5, 0.028, 0.15, 0.02);
+  }
+
+  playFrostShield() {
+    [783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+      this.playBell(f, 0.052, 0.26, i * 0.045);
+    });
+  }
+
+  playTabSwitch() {
+    this.playBell(740, 0.024, 0.08, 0);
+  }
+
+  playQuestClaim() {
+    this.playBell(880, 0.055, 0.18, 0);
+    this.playBell(1174.66, 0.06, 0.22, 0.07);
+    this.playBell(1567.98, 0.065, 0.3, 0.14);
+  }
+
+  playChestOpen(isHighRarity = false) {
+    const notes = isHighRarity
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+      : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => this.playBell(n, 0.062, 0.28, i * 0.055));
   }
 
   playElfSparkle() {
