@@ -1,21 +1,21 @@
-# Santidle — La Tournée du Père Noël
+# Santidle — RPG Idle de Noël (Mobile & Navigateur)
 
-Un **RPG Idle de Noël en mode Taskbar Hero** jouable directement dans le navigateur : accompagnez le Père Noël, Rodolphe et le Lutin d'Atelier à travers **5 biomes enneigés sur mesure**, affrontez 9 ennemis et boss festifs, attrapez le **Traîneau Doré** dans le ciel et livrez un maximum de cadeaux par la cheminée !
+Un **RPG Idle de Noël façon jeu mobile natif** (installable sur Android & iOS en PWA hors-ligne) avec arène pixel-art plein bord, **8 biomes enneigés**, **19 ennemis & boss**, **3 compagnons**, **Coffres de Noël**, **Quêtes guidées** et **Bestiaire** !
 
-🔗 **Jouer en ligne (GitHub Pages)** : https://soleanos.github.io/Santidle/
+🔗 **Jouer & Installer sur téléphone (GitHub Pages)** : https://soleanos.github.io/Santidle/
 
-## Fonctionnalités
+## Nouveautés v3
 
-- **Mode Taskbar Hero & Vue Complète** : basculez à tout moment (bouton *Barre des tâches* ou touche `T`) entre la vue complète et une bande compacte ancrée en bas d'écran.
-- **5 Biomes & 9 Ennemis / Boss pixel-art** :
+- **Design RPG Mobile natif** : arène plein bord avec HUD flottant (médaillon du Père Noël + Puissance `⚡ CP`), boutons 3D tactiles, 4 orbes de sorts, barre de **Quêtes guidées** avec récompenses et navigation par **4 onglets** (*Héros*, *Équipe*, *Hotte*, *Mondes*).
+- **Application installable sur téléphone (PWA hors-ligne)** : bouton **📲 App** intégré (installation directe 1 clic sur Android + guide Safari iOS), icônes natives `192×192`, `512×512`, `maskable`, `apple-touch-icon` `180×180` et Service Worker `sw.js` pour jouer sans connexion.
+- **8 Biomes & 19 Ennemis / Boss pixel-art** :
   1. *Village Enneigé* → Boss **Roi des Neiges**
   2. *Forêt de Sucre d'Orge* → Boss **Seigneur Biscuit**
   3. *Atelier des Lutins* → Boss **Capitaine Casse-Noisette**
   4. *Banquise Boréale* → Boss **Reine des Glaces**
   5. *Forteresse du Krampus* → Boss **Krampus le Grincheux**
-- **Mécaniques dynamiques (Idle + Actif)** :
-  - **Attaques de Boss télégraphiées** : cliquez (ou `Espace`) pendant la charge d'un Boss pour le **briser**, l'étourdir et infliger `+50%` de dégâts !
-  - **Combo & Féerie de Noël** : remplissez la jauge de Féerie pour déclencher 10s de frénésie dorée (vitesse, critiques & Sucres d'Orge ×2).
-  - **Événement Traîneau Doré** : cliquez sur le traîneau doré qui traverse le ciel pour un jackpot de Sucres d'Orge, des paquets bonus et la recharge immédiate des pouvoirs.
-- **2 Compagnons visibles + 5 Améliorations** : *Sucre d'Orge* (ATK), *Manteau Fourré* (PV & Régén), *Bottes de Lutin* (Vitesse & Crit), *Rodolphe* (boules de neige + or) et *Lutin d'Atelier* (étoiles magiques + soin).
-- **Équipement de Boss, 8 Reliques & Prestige (*Nouvelle Nuit de Noël*)** : butin automatique par rareté (*Commun* → *Légendaire*), 3 pouvoirs actifs + *Auto*, boîte à musique de Noël Web Audio, sauvegarde locale & gains hors-ligne.
+  6. *Express Polaire* → Boss **Conducteur Fantôme** *(Nouveau)*
+  7. *Grotte aux Cristaux* → Boss **Empereur du Givre** *(Nouveau)*
+  8. *Observatoire Boréal* → Boss **Dragon des Aurores** *(Nouveau)*
+- **3 Compagnons visibles + 4 Pouvoirs actifs** : **Rodolphe**, **Lutin d'Atelier** et **Barnabé l'Ours Polaire** (Tank, Ondes de Givre & Armure), plus le 4e pouvoir **❄️ Bouclier Boréal**.
+- **Coffres de la Hotte, 4 emplacements d'équipement (jusqu'à Mythique), 10 Reliques, Carte des Mondes & Bestiaire**.

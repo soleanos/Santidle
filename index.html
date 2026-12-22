@@ -2,508 +2,538 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Santidle — La Tournée du Père Noël | RPG Idle Taskbar Hero</title>
-  <meta name="description" content="Santidle est un RPG idle de Noël en mode Taskbar Hero : accompagnez le Père Noël, Rodolphe et le Lutin d'Atelier à travers 5 biomes enneigés, brisez les boss, attrapez le Traîneau Doré et livrez tous les cadeaux par la cheminée !">
-  <meta name="theme-color" content="#0b1526">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Santidle — RPG Idle de Noël</title>
+  <meta name="description" content="Santidle : le RPG idle de Noël sur mobile et navigateur ! Explorez 8 biomes enneigés, affrontez 19 ennemis et boss, recrutez Rodolphe, le Lutin et Barnabé l'Ours Polaire, et ouvrez des Coffres de Noël.">
+  <meta name="theme-color" content="#0b162c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Santidle">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" href="./assets/favicon.png">
-  <link rel="apple-touch-icon" href="./assets/favicon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
+
   <link rel="preload" as="image" href="./assets/bg_village.webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/santa.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/hero_portrait.webp" fetchpriority="high">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body data-mode="standard">
   <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
 
-  <div class="app-shell">
-    <!-- Top HUD Bar -->
-    <header class="top-bar">
-      <div class="brand">
-        <img
-          src="./assets/gift.webp"
-          alt=""
-          class="brand-icon"
-          width="38"
-          height="38"
-          fetchpriority="high"
-        >
-        <div class="brand-text">
-          <h1 class="brand-title">Santidle</h1>
-          <p class="brand-sub">La Tournée du Père Noël</p>
-        </div>
-      </div>
+  <!-- Taskbar Mode Sky Banner (Desktop only when Taskbar Mode active) -->
+  <section class="taskbar-sky-banner" id="taskbar-sky-banner" aria-hidden="true">
+    <p class="sky-whisper">Mode Barre des tâches actif — Le Père Noël poursuit sa tournée en continu</p>
+    <button type="button" id="btn-exit-taskbar" class="rpg-pill-btn rpg-pill-btn--gold">
+      Vue complète
+    </button>
+  </section>
 
-      <div class="currency-bar" role="status" aria-label="Ressources de la tournée">
-        <div class="metric-chip metric-gifts" id="chip-gifts">
-          <img src="./assets/gift.webp" alt="" width="24" height="24">
-          <div class="metric-info">
-            <span class="metric-label">Paquets livrés</span>
-            <strong class="metric-value" id="ui-gifts">0</strong>
-          </div>
-        </div>
-
-        <div class="metric-chip metric-candy" id="chip-candy">
-          <img src="./assets/candy.webp" alt="" width="20" height="24">
-          <div class="metric-info">
-            <span class="metric-label">Sucres d'Orge</span>
-            <strong class="metric-value" id="ui-candy">0</strong>
-          </div>
-        </div>
-
-        <div class="metric-chip metric-stars" id="chip-stars" hidden>
-          <span class="star-emblem" aria-hidden="true">★</span>
-          <div class="metric-info">
-            <span class="metric-label">Magie de Noël</span>
-            <strong class="metric-value" id="ui-stars">0</strong>
-          </div>
-        </div>
-      </div>
-
-      <nav class="top-actions" aria-label="Actions rapides">
-        <button
-          type="button"
-          id="btn-mode-toggle"
-          class="icon-btn icon-btn--accent"
-          aria-pressed="false"
-          aria-label="Activer le mode Barre des tâches"
-        >
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2"/>
-            <line x1="3" y1="15" x2="21" y2="15"/>
-          </svg>
-          <span class="btn-label" id="label-mode-toggle">Barre des tâches</span>
-        </button>
-
-        <button
-          type="button"
-          id="btn-relics"
-          class="icon-btn"
-          aria-label="Ouvrir la Hotte de Noël, l'Équipement et les Reliques"
-        >
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-          <span class="btn-label">Hotte</span>
-          <span class="badge-dot" id="badge-relics" hidden></span>
-        </button>
-
-        <button
-          type="button"
-          id="btn-music"
-          class="icon-btn"
-          aria-pressed="false"
-          aria-label="Activer ou couper la boîte à musique de Noël"
-        >
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          id="btn-sound"
-          class="icon-btn"
-          aria-pressed="false"
-          aria-label="Activer ou couper les effets sonores"
-        >
-          <svg id="icon-sound-on" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-          </svg>
-          <svg id="icon-sound-off" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <line x1="22" y1="9" x2="16" y2="15"/>
-            <line x1="16" y1="9" x2="22" y2="15"/>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          id="btn-fullscreen"
-          class="icon-btn"
-          aria-pressed="false"
-          aria-label="Passer en plein écran paysage"
-        >
-          <svg id="icon-fs-enter" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
-            <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
-            <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
-            <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
-          </svg>
-          <svg id="icon-fs-exit" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-            <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
-            <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
-            <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
-            <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          id="btn-settings"
-          class="icon-btn"
-          aria-label="Ouvrir les options et la sauvegarde"
-        >
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
-      </nav>
-    </header>
-
-    <!-- Atmospheric spacer shown in Taskbar Mode -->
-    <section class="taskbar-sky-banner" id="taskbar-sky-banner" aria-hidden="true">
-      <p class="sky-whisper">Mode Barre des tâches actif — Le Père Noël poursuit sa tournée en continu</p>
-      <button type="button" id="btn-exit-taskbar" class="sky-restore-btn">
-        Vue complète
-      </button>
-    </section>
-
-    <!-- Main Playable Stage + Controls -->
-    <main class="game-stage" id="game-stage">
-      <section class="hero-strip-frame" id="hero-strip-frame" aria-label="Zone de combat du Père Noël">
-        <!-- Stage Header Bar -->
-        <div class="strip-header">
-          <div class="stage-identity">
-            <span class="stage-level-tag" id="ui-stage-num">Niveau 1</span>
-            <h2 class="stage-biome-name" id="ui-biome-name">Village Enneigé</h2>
-            <span class="stage-status-pill" id="ui-stage-status">En route</span>
-          </div>
-
-          <div class="stage-route" aria-label="Progression du niveau">
-            <ol class="route-nodes" id="ui-route-nodes">
-              <li class="route-node is-active" data-step="0"><span>1</span></li>
-              <li class="route-node" data-step="1"><span>2</span></li>
-              <li class="route-node" data-step="2"><span>3</span></li>
-              <li class="route-node" data-step="3"><span>4</span></li>
-              <li class="route-node is-boss" data-step="4"><span>Boss</span></li>
-              <li class="route-node is-house" data-step="5"><span>🏠</span></li>
-            </ol>
-          </div>
-
-          <div class="strip-quick-controls">
-            <button
-              type="button"
-              id="btn-drawer-toggle"
-              class="drawer-toggle-btn"
-              aria-expanded="false"
-              aria-controls="command-dock"
-            >
-              Améliorations
-            </button>
-            <button
-              type="button"
-              id="btn-boss-retry"
-              class="retry-boss-btn"
-              hidden
-            >
-              Défier le Boss
-            </button>
-          </div>
-        </div>
-
-        <!-- Living Canvas Strip -->
+  <div class="app-shell" id="app-shell">
+    <!-- ====================================================================
+         LEFT / TOP: FULL-BLEED LIVING BATTLE STAGE + FLOATING GAME HUD
+         ==================================================================== -->
+    <main class="battle-column">
+      <section class="arena-stage" id="hero-strip-frame" aria-label="Zone de combat du Père Noël">
+        <!-- Living Full-Bleed Canvas -->
         <div class="canvas-viewport" id="canvas-viewport">
           <canvas
             id="game-canvas"
             class="game-canvas"
             role="img"
-            aria-label="Le Père Noël avance dans le niveau avec Rodolphe et son Lutin, combat des ennemis hivernaux, attrape le Traîneau Doré et livre des cadeaux par la cheminée. Cliquez ou appuyez sur Espace pour lancer un cadeau bonus."
+            aria-label="Le Père Noël avance à travers 8 biomes hivernaux avec son équipe, combat des ennemis et boss, attrape le Traîneau Doré et livre des cadeaux. Tapez l'écran ou appuyez sur Espace pour lancer un cadeau."
             tabindex="0"
           ></canvas>
 
-          <div class="canvas-hint" id="canvas-hint" aria-hidden="true">
-            Tapez l'écran ou <kbd>Espace</kbd> pour lancer un cadeau !
-          </div>
+          <!-- Floating Top Game HUD (Mobile RPG style) -->
+          <header class="hud-overlay">
+            <div class="hud-top-row">
+              <!-- Hero Portrait + Combat Power -->
+              <div class="hero-plate">
+                <div class="hero-avatar-ring">
+                  <img
+                    src="./assets/hero_portrait.webp"
+                    alt="Père Noël"
+                    width="44"
+                    height="44"
+                    class="hero-avatar-img"
+                    fetchpriority="high"
+                  >
+                </div>
+                <div class="hero-plate-meta">
+                  <h1 class="hero-game-title">Santidle</h1>
+                  <div class="cp-badge" aria-label="Puissance de combat">
+                    <span class="cp-bolt" aria-hidden="true">⚡</span>
+                    <strong id="ui-cp">120</strong>
+                  </div>
+                </div>
+              </div>
 
+              <!-- Glossy Currencies -->
+              <div class="hud-currencies" role="status" aria-label="Ressources">
+                <div class="res-pill res-pill--candy" title="Sucres d'Orge">
+                  <img src="./assets/candy.webp" alt="" width="16" height="22">
+                  <strong id="ui-candy">0</strong>
+                </div>
+                <div class="res-pill res-pill--gifts" title="Paquets livrés (pour ouvrir des Coffres)">
+                  <img src="./assets/gift.webp" alt="" width="19" height="19">
+                  <strong id="ui-gifts">0</strong>
+                </div>
+                <div class="res-pill res-pill--stars" id="chip-stars" title="Étoiles de Magie" hidden>
+                  <span aria-hidden="true">★</span>
+                  <strong id="ui-stars">0</strong>
+                </div>
+              </div>
+
+              <!-- Floating Quick Action Buttons -->
+              <div class="hud-quick-btns">
+                <button
+                  type="button"
+                  id="btn-install-app"
+                  class="hud-fab hud-fab--install"
+                  aria-label="Installer l'application sur téléphone"
+                  title="Télécharger / Installer sur téléphone"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="m7 10 5 5 5-5"/>
+                    <path d="M5 20h14"/>
+                  </svg>
+                  <span class="hud-fab-label">App</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-sound"
+                  class="hud-fab"
+                  aria-pressed="false"
+                  aria-label="Activer ou couper les sons"
+                >
+                  <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                  </svg>
+                  <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <line x1="22" y1="9" x2="16" y2="15"/>
+                    <line x1="16" y1="9" x2="22" y2="15"/>
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-music"
+                  class="hud-fab"
+                  aria-pressed="false"
+                  aria-label="Activer ou couper la musique de Noël"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-mode-toggle"
+                  class="hud-fab hud-fab--desktop"
+                  aria-pressed="false"
+                  aria-label="Basculer le mode Barre des tâches"
+                  title="Mode Barre des tâches (T)"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                    <line x1="3" y1="15" x2="21" y2="15"/>
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-settings"
+                  class="hud-fab"
+                  aria-label="Ouvrir les options et la sauvegarde"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Floating Stage Banner + Wave Stepper -->
+            <div class="hud-stage-row">
+              <div class="stage-banner-pill">
+                <span class="stage-badge" id="ui-stage-num">Niv. 1</span>
+                <span class="stage-biome" id="ui-biome-name">Village Enneigé</span>
+                <ol class="wave-dots" id="ui-route-nodes" aria-label="Progression des vagues">
+                  <li class="wave-dot is-active" data-step="0"><span>1</span></li>
+                  <li class="wave-dot" data-step="1"><span>2</span></li>
+                  <li class="wave-dot" data-step="2"><span>3</span></li>
+                  <li class="wave-dot" data-step="3"><span>4</span></li>
+                  <li class="wave-dot is-boss" data-step="4"><span>👑</span></li>
+                  <li class="wave-dot is-house" data-step="5"><span>🏠</span></li>
+                </ol>
+              </div>
+
+              <button type="button" id="btn-boss-retry" class="boss-retry-pill" hidden>
+                ⚔️ Défier le Boss
+              </button>
+
+              <button type="button" id="btn-drawer-toggle" class="drawer-toggle-pill" aria-expanded="false" aria-controls="rpg-deck">
+                Atelier
+              </button>
+            </div>
+          </header>
+
+          <!-- Tap Hint & Floating Event Toast -->
+          <div class="canvas-hint" id="canvas-hint" aria-hidden="true">
+            Tapez l'écran pour lancer un cadeau !
+          </div>
           <div class="strip-toast" id="strip-toast" role="status" aria-live="polite" hidden></div>
         </div>
 
-        <!-- Integrated Vitals, Fever Gauge & Active Skills Ribbon -->
-        <div class="vitals-ribbon">
-          <div class="hero-vitals">
-            <div class="bars-pair">
-              <div class="bar-col">
-                <div class="hp-header">
-                  <span class="hp-title">Père Noël</span>
-                  <span class="hp-numbers" id="ui-hp-text">100 / 100 PV</span>
-                </div>
-                <div class="hp-track" role="progressbar" aria-label="Points de vie du Père Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="ui-hp-bar-wrap">
-                  <div class="hp-fill" id="ui-hp-fill"></div>
-                </div>
+        <!-- Integrated Combat Vitals + 4 Juicy Skill Orbs -->
+        <div class="combat-bar">
+          <div class="vitals-row">
+            <div class="gauge-box gauge-box--hp">
+              <div class="gauge-labels">
+                <span class="gauge-name">❤️ Père Noël</span>
+                <span class="gauge-val" id="ui-hp-text">100 / 100</span>
               </div>
-
-              <div class="bar-col bar-col--fever">
-                <div class="hp-header">
-                  <span class="hp-title fever-title" id="ui-fever-label">Féerie</span>
-                  <span class="hp-numbers fever-numbers" id="ui-fever-text">0%</span>
-                </div>
-                <div class="hp-track fever-track" role="progressbar" aria-label="Jauge de Féerie de Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ui-fever-bar-wrap">
-                  <div class="fever-fill" id="ui-fever-fill"></div>
-                </div>
+              <div class="gauge-track" role="progressbar" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="ui-hp-bar-wrap">
+                <div class="gauge-fill gauge-fill--hp" id="ui-hp-fill"></div>
               </div>
             </div>
 
-            <div class="stat-micro-row">
-              <span>ATK <strong id="ui-stat-atk">11</strong></span>
-              <span>VIT <strong id="ui-stat-spd">1.0/s</strong></span>
-              <span>CRIT <strong id="ui-stat-crit">8%</strong></span>
-              <span>DPS <strong id="ui-stat-dps">12</strong></span>
+            <div class="gauge-box gauge-box--fever">
+              <div class="gauge-labels">
+                <span class="gauge-name gauge-name--gold" id="ui-fever-label">✨ Féerie</span>
+                <span class="gauge-val gauge-val--gold" id="ui-fever-text">0%</span>
+              </div>
+              <div class="gauge-track" role="progressbar" aria-label="Jauge de Féerie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ui-fever-bar-wrap">
+                <div class="gauge-fill gauge-fill--fever" id="ui-fever-fill"></div>
+              </div>
             </div>
           </div>
 
-          <div class="skills-cluster" aria-label="Pouvoirs de Noël">
-            <button type="button" class="skill-btn" id="skill-gift-rain" data-skill="giftRain">
-              <span class="skill-key">1</span>
-              <span class="skill-icon" aria-hidden="true">🎁</span>
-              <span class="skill-meta">
-                <strong class="skill-name">Pluie de Cadeaux</strong>
-                <span class="skill-desc" id="skill-cd-giftRain">Prêt</span>
-              </span>
-              <span class="skill-cd-mask" id="skill-mask-giftRain"></span>
+          <div class="skills-row" aria-label="Pouvoirs de Noël">
+            <button type="button" class="skill-orb" data-skill="giftRain" aria-label="Pluie de Cadeaux (Touche 1)">
+              <span class="skill-orb-key" aria-hidden="true">1</span>
+              <span class="skill-orb-icon" aria-hidden="true">🎁</span>
+              <span class="skill-orb-name">Cadeaux</span>
+              <span class="skill-orb-cd" id="skill-cd-giftRain">Prêt</span>
+              <span class="skill-orb-veil" id="skill-mask-giftRain"></span>
             </button>
 
-            <button type="button" class="skill-btn" id="skill-hot-cocoa" data-skill="hotCocoa">
-              <span class="skill-key">2</span>
-              <span class="skill-icon" aria-hidden="true">☕</span>
-              <span class="skill-meta">
-                <strong class="skill-name">Chocolat Chaud</strong>
-                <span class="skill-desc" id="skill-cd-hotCocoa">Prêt</span>
-              </span>
-              <span class="skill-cd-mask" id="skill-mask-hotCocoa"></span>
+            <button type="button" class="skill-orb" data-skill="hotCocoa" aria-label="Chocolat Chaud (Touche 2)">
+              <span class="skill-orb-key" aria-hidden="true">2</span>
+              <span class="skill-orb-icon" aria-hidden="true">☕</span>
+              <span class="skill-orb-name">Chocolat</span>
+              <span class="skill-orb-cd" id="skill-cd-hotCocoa">Prêt</span>
+              <span class="skill-orb-veil" id="skill-mask-hotCocoa"></span>
             </button>
 
-            <button type="button" class="skill-btn" id="skill-rudolph-turbo" data-skill="rudolphTurbo">
-              <span class="skill-key">3</span>
-              <span class="skill-icon" aria-hidden="true">🦌</span>
-              <span class="skill-meta">
-                <strong class="skill-name">Turbo Rodolphe</strong>
-                <span class="skill-desc" id="skill-cd-rudolphTurbo">Prêt</span>
-              </span>
-              <span class="skill-cd-mask" id="skill-mask-rudolphTurbo"></span>
+            <button type="button" class="skill-orb" data-skill="rudolphTurbo" aria-label="Turbo Rodolphe (Touche 3)">
+              <span class="skill-orb-key" aria-hidden="true">3</span>
+              <span class="skill-orb-icon" aria-hidden="true">🦌</span>
+              <span class="skill-orb-name">Turbo</span>
+              <span class="skill-orb-cd" id="skill-cd-rudolphTurbo">Prêt</span>
+              <span class="skill-orb-veil" id="skill-mask-rudolphTurbo"></span>
+            </button>
+
+            <button type="button" class="skill-orb" data-skill="frostShield" aria-label="Bouclier Boréal (Touche 4)">
+              <span class="skill-orb-key" aria-hidden="true">4</span>
+              <span class="skill-orb-icon" aria-hidden="true">❄️</span>
+              <span class="skill-orb-name">Bouclier</span>
+              <span class="skill-orb-cd" id="skill-cd-frostShield">Prêt</span>
+              <span class="skill-orb-veil" id="skill-mask-frostShield"></span>
             </button>
 
             <button
               type="button"
               id="btn-autocast"
-              class="autocast-btn"
+              class="auto-pill"
               aria-pressed="false"
               aria-label="Activer le lancement automatique des pouvoirs"
             >
-              <span class="autocast-dot" aria-hidden="true"></span>
-              <span>Auto</span>
+              <span class="auto-led" aria-hidden="true"></span>
+              <span>AUTO</span>
             </button>
           </div>
-        </div>
-      </section>
-
-      <!-- Upgrade Dock -->
-      <section class="command-dock" id="command-dock" aria-label="Améliorations de l'atelier">
-        <div class="dock-header">
-          <div class="dock-title-group">
-            <h2 class="dock-heading">Atelier d'Améliorations</h2>
-            <p class="dock-subtitle" id="ui-log-line">Le Père Noël entame sa grande tournée de Noël.</p>
-          </div>
-
-          <div class="buy-mult-group" role="group" aria-label="Quantité d'achat">
-            <button type="button" class="mult-btn is-selected" data-mult="1">×1</button>
-            <button type="button" class="mult-btn" data-mult="5">×5</button>
-            <button type="button" class="mult-btn" data-mult="max">Max</button>
-          </div>
-        </div>
-
-        <div class="upgrades-grid" id="upgrades-grid">
-          <article class="upgrade-card" data-upgrade="cane">
-            <div class="upgrade-head">
-              <span class="upgrade-emblem" aria-hidden="true">
-                <img src="./assets/candy.webp" alt="" width="24" height="34" loading="lazy">
-              </span>
-              <div class="upgrade-info">
-                <h3 class="upgrade-name">Sucre d'Orge</h3>
-                <p class="upgrade-effect" id="upg-desc-cane">+7 Attaque & Clic</p>
-              </div>
-              <span class="upgrade-lvl" id="upg-lvl-cane">Niv. 1</span>
-            </div>
-            <button type="button" class="buy-btn" id="btn-buy-cane" data-buy="cane">
-              <span class="buy-btn-action">Améliorer</span>
-              <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="12" height="16">
-                <span id="upg-cost-cane">19</span>
-              </span>
-            </button>
-          </article>
-
-          <article class="upgrade-card" data-upgrade="coat">
-            <div class="upgrade-head">
-              <span class="upgrade-emblem" aria-hidden="true">🧥</span>
-              <div class="upgrade-info">
-                <h3 class="upgrade-name">Manteau Fourré</h3>
-                <p class="upgrade-effect" id="upg-desc-coat">+51 PV Max & Régén</p>
-              </div>
-              <span class="upgrade-lvl" id="upg-lvl-coat">Niv. 1</span>
-            </div>
-            <button type="button" class="buy-btn" id="btn-buy-coat" data-buy="coat">
-              <span class="buy-btn-action">Améliorer</span>
-              <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="12" height="16">
-                <span id="upg-cost-coat">21</span>
-              </span>
-            </button>
-          </article>
-
-          <article class="upgrade-card" data-upgrade="boots">
-            <div class="upgrade-head">
-              <span class="upgrade-emblem" aria-hidden="true">🥾</span>
-              <div class="upgrade-info">
-                <h3 class="upgrade-name">Bottes de Lutin</h3>
-                <p class="upgrade-effect" id="upg-desc-boots">+Vitesse & +1,5% Crit</p>
-              </div>
-              <span class="upgrade-lvl" id="upg-lvl-boots">Niv. 1</span>
-            </div>
-            <button type="button" class="buy-btn" id="btn-buy-boots" data-buy="boots">
-              <span class="buy-btn-action">Améliorer</span>
-              <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="12" height="16">
-                <span id="upg-cost-boots">34</span>
-              </span>
-            </button>
-          </article>
-
-          <article class="upgrade-card" data-upgrade="reindeer">
-            <div class="upgrade-head">
-              <span class="upgrade-emblem" aria-hidden="true">
-                <img src="./assets/reindeer.webp" alt="" width="32" height="32" loading="lazy">
-              </span>
-              <div class="upgrade-info">
-                <h3 class="upgrade-name">Rodolphe</h3>
-                <p class="upgrade-effect" id="upg-desc-reindeer">Invoque Rodolphe (+DPS & Or)</p>
-              </div>
-              <span class="upgrade-lvl" id="upg-lvl-reindeer">Niv. 0</span>
-            </div>
-            <button type="button" class="buy-btn" id="btn-buy-reindeer" data-buy="reindeer">
-              <span class="buy-btn-action">Recruter</span>
-              <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="12" height="16">
-                <span id="upg-cost-reindeer">28</span>
-              </span>
-            </button>
-          </article>
-
-          <article class="upgrade-card" data-upgrade="elf">
-            <div class="upgrade-head">
-              <span class="upgrade-emblem" aria-hidden="true">
-                <img src="./assets/helper_elf.webp" alt="" width="28" height="34" loading="lazy">
-              </span>
-              <div class="upgrade-info">
-                <h3 class="upgrade-name">Lutin d'Atelier</h3>
-                <p class="upgrade-effect" id="upg-desc-elf">Invoque un Lutin (+Étoiles & Soin)</p>
-              </div>
-              <span class="upgrade-lvl" id="upg-lvl-elf">Niv. 0</span>
-            </div>
-            <button type="button" class="buy-btn" id="btn-buy-elf" data-buy="elf">
-              <span class="buy-btn-action">Recruter</span>
-              <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="12" height="16">
-                <span id="upg-cost-elf">55</span>
-              </span>
-            </button>
-          </article>
         </div>
       </section>
     </main>
+
+    <!-- ====================================================================
+         RIGHT / BOTTOM: GUIDED QUEST BAR + TABBED MOBILE RPG DECK + TAB BAR
+         ==================================================================== -->
+    <section class="deck-column" id="rpg-deck" aria-label="Commandes et progression">
+      <!-- Guided Mobile RPG Quest Bar -->
+      <button type="button" class="quest-strip" id="btn-quest-claim" aria-live="polite">
+        <div class="quest-left">
+          <span class="quest-tag" id="ui-quest-num">Quête #1</span>
+          <span class="quest-text" id="ui-quest-text">Vaincre 3 ennemis</span>
+          <span class="quest-prog-text" id="ui-quest-prog">0/3</span>
+        </div>
+        <div class="quest-reward" id="ui-quest-reward">+35 🍬 +1 🎁</div>
+      </button>
+
+      <!-- Tabbed Content Body -->
+      <div class="deck-body">
+        <!-- TAB 1: HÉROS -->
+        <div class="tab-panel is-active" id="panel-hero" role="tabpanel" aria-labelledby="tab-hero">
+          <div class="panel-toolbar">
+            <div class="hero-stats-pills">
+              <span class="stat-chip">⚔️ <strong id="ui-stat-atk">11</strong></span>
+              <span class="stat-chip">⚡ <strong id="ui-stat-spd">1.0/s</strong></span>
+              <span class="stat-chip">💥 <strong id="ui-stat-crit">8%</strong></span>
+              <span class="stat-chip stat-chip--gold">DPS <strong id="ui-stat-dps">12</strong></span>
+            </div>
+
+            <div class="mult-switch" role="group" aria-label="Quantité d'achat">
+              <button type="button" class="mult-btn is-selected" data-mult="1">×1</button>
+              <button type="button" class="mult-btn" data-mult="5">×5</button>
+              <button type="button" class="mult-btn" data-mult="max">Max</button>
+            </div>
+          </div>
+
+          <div class="upgrade-list" id="hero-upgrades-list"></div>
+        </div>
+
+        <!-- TAB 2: ÉQUIPE (COMPAGNONS) -->
+        <div class="tab-panel" id="panel-team" role="tabpanel" aria-labelledby="tab-team" hidden>
+          <div class="panel-toolbar">
+            <div class="hero-stats-pills">
+              <span class="stat-chip">🐾 Équipe <strong id="ui-team-dps">0 DPS</strong></span>
+              <span class="stat-chip stat-chip--ice">🛡️ Armure <strong id="ui-team-armor">0%</strong></span>
+            </div>
+
+            <div class="mult-switch" role="group" aria-label="Quantité d'achat compagnons">
+              <button type="button" class="mult-btn is-selected" data-mult="1">×1</button>
+              <button type="button" class="mult-btn" data-mult="5">×5</button>
+              <button type="button" class="mult-btn" data-mult="max">Max</button>
+            </div>
+          </div>
+
+          <div class="upgrade-list" id="team-upgrades-list"></div>
+        </div>
+
+        <!-- TAB 3: HOTTE (COFFRES, ÉQUIPEMENT, RELIQUES & PRESTIGE) -->
+        <div class="tab-panel" id="panel-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
+          <!-- Interactive Gift Chest Box -->
+          <div class="chest-banner" id="ui-chest-banner">
+            <div class="chest-visual">
+              <img src="./assets/loot_chest.webp" alt="Coffre de Noël" width="66" height="64" class="chest-img" loading="lazy">
+            </div>
+            <div class="chest-copy">
+              <h2 class="chest-title">Coffre de la Hotte</h2>
+              <p class="chest-desc" id="ui-chest-desc">Ouvrez un coffre pour forger de l'équipement jusqu'à <strong>Mythique</strong> !</p>
+              <p class="chest-pull-result" id="ui-chest-result" hidden></p>
+            </div>
+            <button type="button" id="btn-open-chest" class="rpg-3d-btn rpg-3d-btn--gold chest-open-btn" disabled>
+              <span class="btn-main-txt">Ouvrir</span>
+              <span class="btn-cost-row">
+                <img src="./assets/gift.webp" alt="" width="14" height="14">
+                <span id="ui-chest-cost">3</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- 4 Gear Slots -->
+          <div class="sub-block">
+            <h3 class="sub-block-title">Équipement du Père Noël</h3>
+            <div class="gear-grid" id="ui-gear-grid"></div>
+          </div>
+
+          <!-- Prestige Card -->
+          <div class="prestige-card">
+            <div class="prestige-copy">
+              <h3 class="prestige-title">★ Nouvelle Nuit de Noël</h3>
+              <p class="prestige-desc">
+                Dès le <strong>Niv. 5</strong>, relancez pour gagner des Étoiles (+25% ATK, PV & Sucres). Équipement, Coffres & Reliques conservés !
+              </p>
+              <p class="prestige-meta" id="ui-prestige-info">Étoiles : <strong>0 ★</strong> (+0%)</p>
+            </div>
+            <button type="button" id="btn-prestige" class="rpg-3d-btn rpg-3d-btn--crimson prestige-action-btn" disabled>
+              Niv. 5 requis
+            </button>
+          </div>
+
+          <!-- 10 Relics -->
+          <div class="sub-block">
+            <h3 class="sub-block-title">Reliques de Livraison</h3>
+            <ul class="relics-list" id="ui-relics-list"></ul>
+          </div>
+        </div>
+
+        <!-- TAB 4: MONDES (8 BIOMES + BESTIAIRE 19 CRÉATURES) -->
+        <div class="tab-panel" id="panel-world" role="tabpanel" aria-labelledby="tab-world" hidden>
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h3 class="sub-block-title">Carte des 8 Mondes</h3>
+              <span class="sub-block-pill" id="ui-worlds-progress">1 / 8</span>
+            </div>
+            <div class="worlds-grid" id="ui-worlds-grid"></div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h3 class="sub-block-title">Bestiaire de Noël</h3>
+              <span class="sub-block-pill" id="ui-bestiary-progress">0 / 19</span>
+            </div>
+            <div class="bestiary-grid" id="ui-bestiary-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Native Mobile Bottom Tab Navigation -->
+      <nav class="bottom-nav" role="tablist" aria-label="Menu du jeu">
+        <button type="button" class="nav-tab is-active" id="tab-hero" role="tab" aria-selected="true" aria-controls="panel-hero" data-tab="hero">
+          <span class="nav-tab-icon" aria-hidden="true">⚔️</span>
+          <span class="nav-tab-label">Héros</span>
+          <span class="tab-dot" id="dot-hero" hidden></span>
+        </button>
+
+        <button type="button" class="nav-tab" id="tab-team" role="tab" aria-selected="false" aria-controls="panel-team" data-tab="team">
+          <span class="nav-tab-icon" aria-hidden="true">🐾</span>
+          <span class="nav-tab-label">Équipe</span>
+          <span class="tab-dot" id="dot-team" hidden></span>
+        </button>
+
+        <button type="button" class="nav-tab" id="tab-bag" role="tab" aria-selected="false" aria-controls="panel-bag" data-tab="bag">
+          <span class="nav-tab-icon" aria-hidden="true">🎒</span>
+          <span class="nav-tab-label">Hotte</span>
+          <span class="tab-dot" id="dot-bag" hidden></span>
+        </button>
+
+        <button type="button" class="nav-tab" id="tab-world" role="tab" aria-selected="false" aria-controls="panel-world" data-tab="world">
+          <span class="nav-tab-icon" aria-hidden="true">🗺️</span>
+          <span class="nav-tab-label">Mondes</span>
+        </button>
+      </nav>
+    </section>
   </div>
 
-  <!-- Native Modal Dialog: Hotte de Noël (Gear, Prestige & Relics) -->
-  <dialog id="dialog-relics" class="modal-dialog" closedby="any" aria-labelledby="relics-title">
+  <!-- ======================================================================
+       NATIVE MODAL DIALOG: INSTALLER L'APPLICATION SUR TÉLÉPHONE (PWA)
+       ====================================================================== -->
+  <dialog id="dialog-install" class="modal-dialog" closedby="any" aria-labelledby="install-title">
     <div class="modal-surface">
       <div class="modal-header">
-        <h1 id="relics-title" class="modal-title">Hotte de Noël, Équipement & Reliques</h1>
+        <h2 id="install-title" class="modal-title">📲 Télécharger Santidle</h2>
         <form method="dialog">
-          <button type="submit" class="modal-close-btn" aria-label="Fermer la fenêtre">✕</button>
+          <button type="submit" class="modal-close-btn" aria-label="Fermer">✕</button>
         </form>
       </div>
 
       <div class="modal-body">
-        <section class="gear-section" aria-labelledby="gear-heading">
-          <h2 id="gear-heading" class="section-subtitle">Équipement de Boss (Équipé automatiquement)</h2>
-          <div class="gear-grid" id="ui-gear-grid"></div>
-        </section>
-
-        <section class="prestige-panel" aria-labelledby="prestige-heading">
-          <div class="prestige-copy">
-            <h2 id="prestige-heading" class="section-subtitle">Nouvelle Nuit de Noël (Prestige)</h2>
-            <p class="prestige-desc">
-              À partir du <strong>Niveau 5</strong>, relancez une tournée pour gagner des
-              <strong>Étoiles de Magie</strong> (+25% ATK, PV et Sucres d'Orge par étoile). Votre équipement et vos reliques sont conservés !
-            </p>
-            <p class="prestige-stats" id="ui-prestige-info">
-              Étoiles actuelles : <strong>0 ★</strong> (Bonus actuel : +0%)
-            </p>
+        <div class="install-hero">
+          <img src="./assets/icon-192.png" alt="Icône Santidle" width="76" height="76" class="install-app-icon">
+          <div class="install-hero-copy">
+            <h3>Santidle — RPG Idle</h3>
+            <p class="install-status-badge" id="ui-install-status">Prêt à installer sur votre écran d'accueil</p>
+            <p class="install-perks">Plein écran sans barre d'adresse · Icône native · Jouable hors-ligne</p>
           </div>
-          <button type="button" id="btn-prestige" class="prestige-btn" disabled>
-            Atteignez le Niv. 5
-          </button>
-        </section>
+        </div>
 
-        <section class="relics-section" aria-labelledby="relics-list-heading">
-          <h2 id="relics-list-heading" class="section-subtitle">Reliques de Livraison</h2>
-          <ul class="relics-list" id="ui-relics-list"></ul>
-        </section>
+        <!-- Direct Android / Chrome / Edge Install CTA -->
+        <div id="install-native-wrap" class="install-action-box" hidden>
+          <button type="button" id="btn-trigger-pwa-install" class="rpg-3d-btn rpg-3d-btn--emerald install-big-btn">
+            📲 Installer l'application maintenant
+          </button>
+          <p class="install-hint-sub">Installation directe et gratuite en 1 clic (sans passer par un store).</p>
+        </div>
+
+        <!-- Already Installed Banner -->
+        <div id="install-done-wrap" class="install-done-box" hidden>
+          <strong>✅ Application installée !</strong>
+          <p>Vous jouez actuellement dans l'application Santidle en mode autonome hors-ligne.</p>
+        </div>
+
+        <!-- iOS Safari Instructions -->
+        <div id="install-ios-wrap" class="install-guide-card">
+          <h4>🍎 Sur iPhone / iPad (Safari)</h4>
+          <ol class="install-steps">
+            <li>Touchez le bouton <strong>Partager</strong> <span class="kbd-chip">⬆️</span> en bas de l'écran Safari.</li>
+            <li>Faites défiler le menu et appuyez sur <strong>« Sur l'écran d'accueil »</strong> <span class="kbd-chip">➕</span>.</li>
+            <li>Touchez <strong>« Ajouter »</strong> en haut à droite : l'icône Santidle apparaît sur votre téléphone !</li>
+          </ol>
+        </div>
+
+        <!-- Android Fallback Instructions -->
+        <div id="install-android-wrap" class="install-guide-card">
+          <h4>🤖 Sur Android (Chrome / Edge / Samsung)</h4>
+          <ol class="install-steps">
+            <li>Ouvrez le menu du navigateur <span class="kbd-chip">⋮</span> en haut à droite.</li>
+            <li>Touchez <strong>« Installer l'application »</strong> (ou <em>« Ajouter à l'écran d'accueil »</em>).</li>
+            <li>Confirmez : Santidle s'installe comme une vraie appli sur votre téléphone !</li>
+          </ol>
+        </div>
       </div>
     </div>
   </dialog>
 
-  <!-- Native Modal Dialog: Settings & Save -->
+  <!-- ======================================================================
+       NATIVE MODAL DIALOG: OPTIONS, PLEIN ÉCRAN & SAUVEGARDE
+       ====================================================================== -->
   <dialog id="dialog-settings" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
     <div class="modal-surface">
       <div class="modal-header">
-        <h1 id="settings-title" class="modal-title">Options & Journal de la Tournée</h1>
+        <h2 id="settings-title" class="modal-title">⚙️ Options & Journal</h2>
         <form method="dialog">
           <button type="submit" class="modal-close-btn" aria-label="Fermer les options">✕</button>
         </form>
       </div>
 
       <div class="modal-body">
+        <section class="settings-quick-row">
+          <button type="button" id="btn-settings-install" class="rpg-3d-btn rpg-3d-btn--emerald">
+            📲 Installer sur téléphone
+          </button>
+          <button type="button" id="btn-fullscreen" class="rpg-3d-btn rpg-3d-btn--blue" aria-pressed="false">
+            ⛶ Plein écran
+          </button>
+        </section>
+
         <section class="stats-summary" aria-labelledby="stats-heading">
-          <h2 id="stats-heading" class="section-subtitle">Statistiques</h2>
+          <h3 id="stats-heading" class="section-subtitle">Statistiques de la Tournée</h3>
           <dl class="stats-dl">
             <div><dt>Niveau record</dt><dd id="stat-best-stage">1</dd></div>
             <div><dt>Ennemis vaincus</dt><dd id="stat-kills">0</dd></div>
             <div><dt>Paquets livrés (total)</dt><dd id="stat-total-gifts">0</dd></div>
+            <div><dt>Coffres ouverts</dt><dd id="stat-chests">0</dd></div>
             <div><dt>Boss brisés</dt><dd id="stat-breaks">0</dd></div>
             <div><dt>Traîneaux Dorés</dt><dd id="stat-sleighs">0</dd></div>
-            <div><dt>Tournées (Prestiges)</dt><dd id="stat-prestiges">0</dd></div>
+            <div><dt>Bestiaire</dt><dd id="stat-bestiary">0 / 19</dd></div>
+            <div><dt>Prestiges</dt><dd id="stat-prestiges">0</dd></div>
           </dl>
         </section>
 
         <section class="shortcuts-box" aria-labelledby="shortcuts-heading">
-          <h2 id="shortcuts-heading" class="section-subtitle">Raccourcis Clavier</h2>
+          <h3 id="shortcuts-heading" class="section-subtitle">Commandes & Raccourcis</h3>
           <ul class="shortcuts-list">
-            <li><kbd>Espace</kbd> Lancer un cadeau (et briser les attaques de Boss)</li>
-            <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Activer les pouvoirs de Noël</li>
-            <li><kbd>T</kbd> Basculer en mode Barre des tâches</li>
+            <li><kbd>Tap / Espace</kbd> Lancer un cadeau & briser les charges de Boss</li>
+            <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> Déclencher les 4 pouvoirs de Noël</li>
+            <li><kbd>T</kbd> Basculer le mode Barre des tâches (PC)</li>
           </ul>
         </section>
 
         <section class="danger-zone" aria-labelledby="save-heading">
-          <h2 id="save-heading" class="section-subtitle">Sauvegarde locale</h2>
-          <p class="save-note">Votre progression est sauvegardée automatiquement toutes les 5 secondes et inclut les gains hors-ligne.</p>
+          <h3 id="save-heading" class="section-subtitle">Sauvegarde locale</h3>
+          <p class="save-note">Sauvegarde automatique toutes les 5 secondes + gains hors-ligne jusqu'à 8h.</p>
           <div class="settings-actions">
-            <button type="button" id="btn-save-now" class="secondary-btn">Sauvegarder maintenant</button>
+            <button type="button" id="btn-save-now" class="secondary-btn">Sauvegarder</button>
             <button type="button" id="btn-reset-save" class="danger-btn">Réinitialiser la partie</button>
           </div>
           <p class="save-feedback" id="ui-save-feedback" role="status" aria-live="polite"></p>

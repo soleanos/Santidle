@@ -1,17 +1,30 @@
 /* ==========================================================================
-   Santidle v2 — UI Controller, Modern Dialog Fallbacks, Music Box & Main Loop
+   Santidle v3 — Mobile RPG UI Controller, Tabbed Deck, Guided Quests,
+   Gift Chests, World Map/Bestiary & Installable PWA Controller
    ========================================================================== */
 
-import { UPGRADES, SKILLS, RELICS, GEAR_SLOTS, getBiomeForStage, getTourNumber, formatNum } from './data.js';
+import {
+  BIOMES,
+  ENEMY_TYPES,
+  UPGRADES,
+  SKILLS,
+  RELICS,
+  GEAR_SLOTS,
+  CHEST_GIFT_COST,
+  getBiomeForStage,
+  getTourNumber,
+  formatNum,
+} from './data.js';
 import { FestiveAudio } from './audio.js';
 import { SantidleEngine } from './engine.js';
 import { SantidleRenderer } from './renderer.js';
 
 const MODE_KEY = 'santidle_ui_mode';
+const TAB_KEY = 'santidle_active_tab';
 
 /* --------------------------------------------------------------------------
    Modern Web Guidance: Progressive Fallbacks for <dialog closedby="any">
-   and top-layer exit animation (overlay + discrete display transition)
+   and top-layer exit animation
    -------------------------------------------------------------------------- */
 
 let supportsDisplayTransitionCache;
@@ -42,7 +55,7 @@ async function closeDialogSmoothly(dialog) {
     if (animations.length > 0) {
       await Promise.race([
         Promise.allSettled(animations.map((a) => a.finished)),
-        new Promise((r) => setTimeout(r, 400)),
+        new Promise((r) => setTimeout(r, 360)),
       ]);
     }
     if (!dialog.hasAttribute('data-closing')) return;
@@ -82,7 +95,7 @@ function setupModalDialog(dialog) {
 }
 
 /* --------------------------------------------------------------------------
-   Bootstrap Application
+   Bootstrap Game & DOM Cache
    -------------------------------------------------------------------------- */
 
 const audio = new FestiveAudio();
@@ -94,6 +107,7 @@ const renderer = new SantidleRenderer(canvas, snowCanvas);
 
 const ui = {
   heroFrame: document.getElementById('hero-strip-frame'),
+  cp: document.getElementById('ui-cp'),
   gifts: document.getElementById('ui-gifts'),
   candy: document.getElementById('ui-candy'),
   stars: document.getElementById('ui-stars'),
@@ -101,8 +115,7 @@ const ui = {
 
   stageNum: document.getElementById('ui-stage-num'),
   biomeName: document.getElementById('ui-biome-name'),
-  stageStatus: document.getElementById('ui-stage-status'),
-  routeNodes: Array.from(document.querySelectorAll('#ui-route-nodes .route-node')),
+  routeNodes: Array.from(document.querySelectorAll('#ui-route-nodes .wave-dot')),
   retryBossBtn: document.getElementById('btn-boss-retry'),
 
   hpText: document.getElementById('ui-hp-text'),
@@ -118,41 +131,85 @@ const ui = {
   statSpd: document.getElementById('ui-stat-spd'),
   statCrit: document.getElementById('ui-stat-crit'),
   statDps: document.getElementById('ui-stat-dps'),
+  teamDps: document.getElementById('ui-team-dps'),
+  teamArmor: document.getElementById('ui-team-armor'),
 
-  logLine: document.getElementById('ui-log-line'),
   toast: document.getElementById('strip-toast'),
   canvasHint: document.getElementById('canvas-hint'),
 
-  modeToggleBtn: document.getElementById('btn-mode-toggle'),
-  modeToggleLabel: document.getElementById('label-mode-toggle'),
-  exitTaskbarBtn: document.getElementById('btn-exit-taskbar'),
-  drawerToggleBtn: document.getElementById('btn-drawer-toggle'),
-  commandDock: document.getElementById('command-dock'),
+  // Quest Strip
+  questBtn: document.getElementById('btn-quest-claim'),
+  questNum: document.getElementById('ui-quest-num'),
+  questText: document.getElementById('ui-quest-text'),
+  questProg: document.getElementById('ui-quest-prog'),
+  questReward: document.getElementById('ui-quest-reward'),
 
-  musicBtn: document.getElementById('btn-music'),
-  soundBtn: document.getElementById('btn-sound'),
-  soundOnIcon: document.getElementById('icon-sound-on'),
-  soundOffIcon: document.getElementById('icon-sound-off'),
-  fullscreenBtn: document.getElementById('btn-fullscreen'),
-  fsEnterIcon: document.getElementById('icon-fs-enter'),
-  fsExitIcon: document.getElementById('icon-fs-exit'),
-  autoCastBtn: document.getElementById('btn-autocast'),
+  // Upgrade lists
+  heroUpgradesList: document.getElementById('hero-upgrades-list'),
+  teamUpgradesList: document.getElementById('team-upgrades-list'),
 
-  relicsBtn: document.getElementById('btn-relics'),
-  relicsBadge: document.getElementById('badge-relics'),
-  relicsDialog: document.getElementById('dialog-relics'),
+  // Bag / Hotte tab
+  chestBanner: document.getElementById('ui-chest-banner'),
+  chestCost: document.getElementById('ui-chest-cost'),
+  chestResult: document.getElementById('ui-chest-result'),
+  openChestBtn: document.getElementById('btn-open-chest'),
   gearGrid: document.getElementById('ui-gear-grid'),
   relicsList: document.getElementById('ui-relics-list'),
   prestigeInfo: document.getElementById('ui-prestige-info'),
   prestigeBtn: document.getElementById('btn-prestige'),
 
+  // World & Bestiary tab
+  worldsProgress: document.getElementById('ui-worlds-progress'),
+  worldsGrid: document.getElementById('ui-worlds-grid'),
+  bestiaryProgress: document.getElementById('ui-bestiary-progress'),
+  bestiaryGrid: document.getElementById('ui-bestiary-grid'),
+
+  // Tabs & Notification dots
+  navTabs: Array.from(document.querySelectorAll('.nav-tab')),
+  tabPanels: {
+    hero: document.getElementById('panel-hero'),
+    team: document.getElementById('panel-team'),
+    bag: document.getElementById('panel-bag'),
+    world: document.getElementById('panel-world'),
+  },
+  dotHero: document.getElementById('dot-hero'),
+  dotTeam: document.getElementById('dot-team'),
+  dotBag: document.getElementById('dot-bag'),
+
+  // Top & Mode buttons
+  modeToggleBtn: document.getElementById('btn-mode-toggle'),
+  exitTaskbarBtn: document.getElementById('btn-exit-taskbar'),
+  drawerToggleBtn: document.getElementById('btn-drawer-toggle'),
+  rpgDeck: document.getElementById('rpg-deck'),
+
+  musicBtn: document.getElementById('btn-music'),
+  soundBtn: document.getElementById('btn-sound'),
+  soundOnIcon: document.getElementById('icon-sound-on'),
+  soundOffIcon: document.getElementById('icon-sound-off'),
+  autoCastBtn: document.getElementById('btn-autocast'),
+  fullscreenBtn: document.getElementById('btn-fullscreen'),
+
+  // PWA Install UI
+  installAppBtn: document.getElementById('btn-install-app'),
+  settingsInstallBtn: document.getElementById('btn-settings-install'),
+  installDialog: document.getElementById('dialog-install'),
+  installStatus: document.getElementById('ui-install-status'),
+  installNativeWrap: document.getElementById('install-native-wrap'),
+  installDoneWrap: document.getElementById('install-done-wrap'),
+  installIosWrap: document.getElementById('install-ios-wrap'),
+  installAndroidWrap: document.getElementById('install-android-wrap'),
+  triggerPwaInstallBtn: document.getElementById('btn-trigger-pwa-install'),
+
+  // Settings modal
   settingsBtn: document.getElementById('btn-settings'),
   settingsDialog: document.getElementById('dialog-settings'),
   statBestStage: document.getElementById('stat-best-stage'),
   statKills: document.getElementById('stat-kills'),
   statTotalGifts: document.getElementById('stat-total-gifts'),
+  statChests: document.getElementById('stat-chests'),
   statBreaks: document.getElementById('stat-breaks'),
   statSleighs: document.getElementById('stat-sleighs'),
+  statBestiary: document.getElementById('stat-bestiary'),
   statPrestiges: document.getElementById('stat-prestiges'),
   saveNowBtn: document.getElementById('btn-save-now'),
   resetSaveBtn: document.getElementById('btn-reset-save'),
@@ -161,20 +218,366 @@ const ui = {
   multBtns: Array.from(document.querySelectorAll('.mult-btn')),
 };
 
-setupModalDialog(ui.relicsDialog);
+setupModalDialog(ui.installDialog);
 setupModalDialog(ui.settingsDialog);
 
 /* --------------------------------------------------------------------------
-   Mode Barre des Tâches Toggle
+   Build Upgrade & Companion Cards Dynamically from UPGRADES
+   -------------------------------------------------------------------------- */
+
+function buildUpgradeCards() {
+  ui.heroUpgradesList.innerHTML = '';
+  ui.teamUpgradesList.innerHTML = '';
+
+  for (const [id, def] of Object.entries(UPGRADES)) {
+    const card = document.createElement('article');
+    card.className = 'rpg-row-card';
+    card.dataset.upgrade = id;
+
+    const iconMarkup =
+      def.iconType === 'img'
+        ? `<img src="${def.icon}" alt="" width="40" height="40" loading="lazy">`
+        : `<span aria-hidden="true">${def.icon}</span>`;
+
+    const roleMarkup = def.role ? `<span class="rpg-role-pill">${def.role}</span>` : '';
+
+    card.innerHTML = `
+      <div class="rpg-row-icon">
+        ${iconMarkup}
+        <span class="rpg-row-lvl" id="upg-lvl-${id}">Niv. 0</span>
+      </div>
+      <div class="rpg-row-info">
+        <div class="rpg-row-head">
+          <h3 class="rpg-row-name">${def.name}</h3>
+          ${roleMarkup}
+        </div>
+        <p class="rpg-row-desc" id="upg-desc-${id}"></p>
+      </div>
+      <button type="button" class="rpg-3d-btn rpg-3d-btn--emerald rpg-buy-btn" id="btn-buy-${id}" data-buy="${id}">
+        <span class="btn-main-txt">Améliorer</span>
+        <span class="btn-cost-row">
+          <img src="./assets/candy.webp" alt="" width="12" height="16">
+          <span id="upg-cost-${id}">0</span>
+        </span>
+      </button>
+    `;
+
+    if (def.category === 'team') {
+      ui.teamUpgradesList.appendChild(card);
+    } else {
+      ui.heroUpgradesList.appendChild(card);
+    }
+  }
+}
+
+buildUpgradeCards();
+
+/* --------------------------------------------------------------------------
+   Mobile Bottom Tab Navigation
+   -------------------------------------------------------------------------- */
+
+let activeTab = 'hero';
+
+function setActiveTab(tabId, playSound = false) {
+  if (!ui.tabPanels[tabId]) return;
+  activeTab = tabId;
+
+  for (const btn of ui.navTabs) {
+    const isSel = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', isSel);
+    btn.setAttribute('aria-selected', String(isSel));
+  }
+
+  for (const [id, panel] of Object.entries(ui.tabPanels)) {
+    const show = id === tabId;
+    panel.hidden = !show;
+    panel.classList.toggle('is-active', show);
+  }
+
+  if (tabId === 'bag') {
+    engine.unseenRelics = false;
+    renderBagTab();
+  } else if (tabId === 'world') {
+    renderWorldTab();
+  }
+
+  if (playSound) audio.playTabSwitch();
+  try {
+    localStorage.setItem(TAB_KEY, tabId);
+  } catch {}
+}
+
+for (const btn of ui.navTabs) {
+  btn.addEventListener('click', () => setActiveTab(btn.dataset.tab, true));
+}
+
+try {
+  const savedTab = localStorage.getItem(TAB_KEY);
+  if (savedTab && ui.tabPanels[savedTab]) setActiveTab(savedTab, false);
+} catch {}
+
+/* --------------------------------------------------------------------------
+   Bag Tab (Chests, 4 Gear Slots, Prestige, 10 Relics)
+   -------------------------------------------------------------------------- */
+
+function renderBagTab() {
+  const canChest = engine.canOpenGiftChest();
+  ui.chestBanner.classList.toggle('is-ready', canChest);
+  ui.openChestBtn.disabled = !canChest;
+  ui.chestCost.textContent = `${engine.state.giftsDelivered}/${CHEST_GIFT_COST}`;
+
+  if (engine.lastChestResult) {
+    const res = engine.lastChestResult;
+    ui.chestResult.hidden = false;
+    if (res.upgraded) {
+      ui.chestResult.style.color = res.item.rarityColor;
+      ui.chestResult.textContent = `✨ Dernier coffre : ${res.slotDef.emoji} ${res.item.name} (${res.item.rarityLabel}, +${Math.round(res.item.bonus * 100)}%)`;
+    } else {
+      ui.chestResult.style.color = '#ffd984';
+      ui.chestResult.textContent = `♻️ Doublon ${res.item.rarityLabel} recyclé → +${formatNum(res.salvageCandy)} 🍬`;
+    }
+  } else {
+    ui.chestResult.hidden = true;
+  }
+
+  // 4 Gear Slots
+  ui.gearGrid.innerHTML = '';
+  for (const [slotKey, def] of Object.entries(GEAR_SLOTS)) {
+    const item = engine.state.gear[slotKey];
+    const card = document.createElement('div');
+    card.className = 'gear-card';
+    if (item) {
+      card.style.borderColor = item.rarityColor;
+      card.innerHTML = `
+        <div class="gear-card-top">
+          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
+          <span class="gear-rarity" style="color:${item.rarityColor}">${item.rarityLabel}</span>
+        </div>
+        <strong class="gear-item-name">${item.name}</strong>
+        <span class="gear-item-bonus">+${Math.round(item.bonus * 100)}% ${def.statLabel}</span>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="gear-card-top">
+          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
+          <span class="gear-rarity" style="color:var(--text-muted)">Vide</span>
+        </div>
+        <strong class="gear-item-name" style="color:var(--text-muted)">Ouvrez un Coffre</strong>
+        <span class="gear-item-bonus" style="color:var(--text-muted)">ou vainquez un Boss</span>
+      `;
+    }
+    ui.gearGrid.appendChild(card);
+  }
+
+  // Prestige
+  const pending = engine.getPendingPrestigeStars();
+  const currentStars = engine.state.stars;
+  ui.prestigeInfo.innerHTML = `Étoiles : <strong>${currentStars} ★</strong> (Bonus +${currentStars * 25}%)`;
+  ui.prestigeBtn.disabled = pending <= 0;
+  ui.prestigeBtn.textContent = pending > 0 ? `Prestige (+${pending} ★)` : 'Niv. 5 requis';
+
+  // 10 Relics
+  ui.relicsList.innerHTML = '';
+  for (const r of RELICS) {
+    const unlocked = engine.state.unlockedRelics.includes(r.id);
+    const li = document.createElement('li');
+    li.className = `relic-item ${unlocked ? 'is-unlocked' : 'is-locked'}`;
+    li.innerHTML = `
+      <span class="relic-emoji" aria-hidden="true">${unlocked ? r.emoji : '🔒'}</span>
+      <div class="relic-text">
+        <span class="relic-name">${r.name}</span>
+        <span class="relic-bonus">${r.bonusText}</span>
+        <span class="relic-req">${unlocked ? 'Débloquée' : r.reqText}</span>
+      </div>
+    `;
+    ui.relicsList.appendChild(li);
+  }
+}
+
+ui.openChestBtn.addEventListener('click', () => {
+  const res = engine.openGiftChest();
+  if (res) {
+    renderBagTab();
+    syncUi();
+  }
+});
+
+ui.prestigeBtn.addEventListener('click', () => {
+  if (engine.doPrestige()) {
+    renderBagTab();
+    syncUi();
+  }
+});
+
+/* --------------------------------------------------------------------------
+   World Map (8 Biomes) & Bestiary (19 Creatures)
+   -------------------------------------------------------------------------- */
+
+let lastWorldRenderSig = '';
+
+function renderWorldTab() {
+  const best = engine.state.bestStage;
+  const currentBiomeIdx = (Math.max(1, engine.state.stage) - 1) % BIOMES.length;
+  const discovered = engine.state.discoveredEnemies || [];
+  const sig = `${engine.state.stage}|${best}|${discovered.length}`;
+  if (sig === lastWorldRenderSig && ui.worldsGrid.children.length > 0) return;
+  lastWorldRenderSig = sig;
+
+  const unlockedBiomes = Math.min(BIOMES.length, best);
+  ui.worldsProgress.textContent = `${unlockedBiomes} / ${BIOMES.length}`;
+
+  ui.worldsGrid.innerHTML = '';
+  BIOMES.forEach((b, idx) => {
+    const stageNum = idx + 1;
+    const isUnlocked = best >= stageNum;
+    const isCurrent = idx === currentBiomeIdx;
+    const bossDef = ENEMY_TYPES[b.boss];
+
+    const card = document.createElement('article');
+    card.className = `world-card ${isCurrent ? 'is-current' : ''} ${!isUnlocked ? 'is-locked' : ''}`;
+    card.innerHTML = `
+      <img src="./assets/${b.bgKey}.webp" alt="" class="world-card-bg" loading="lazy">
+      <div class="world-card-content">
+        <div class="world-card-top">
+          <span>${b.badge} Niv. ${stageNum}</span>
+          <span>${isCurrent ? '📍 Actif' : isUnlocked ? '✓ Débloqué' : '🔒'}</span>
+        </div>
+        <strong class="world-card-name">${b.name}</strong>
+        <span class="world-card-boss">👑 ${isUnlocked ? bossDef.name : '???'}</span>
+      </div>
+    `;
+    ui.worldsGrid.appendChild(card);
+  });
+
+  const enemyEntries = Object.entries(ENEMY_TYPES);
+  ui.bestiaryProgress.textContent = `${discovered.length} / ${enemyEntries.length}`;
+  ui.bestiaryGrid.innerHTML = '';
+
+  for (const [key, def] of enemyEntries) {
+    const seen = discovered.includes(key);
+    const card = document.createElement('article');
+    card.className = `bestiary-card ${def.isBoss ? 'is-boss' : ''} ${!seen ? 'is-locked' : ''}`;
+    card.innerHTML = `
+      <div class="bestiary-sprite-wrap">
+        <img src="./assets/${def.sprite}.webp" alt="${seen ? def.name : 'Ennemi inconnu'}" loading="lazy">
+      </div>
+      <strong class="bestiary-name">${seen ? def.name : '???'}</strong>
+      <span class="bestiary-tag">${def.isBoss ? '👑 Boss' : 'Ennemi'}</span>
+    `;
+    ui.bestiaryGrid.appendChild(card);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Installable PWA Controller (Android Native Prompt + iOS Guide + SW)
+   -------------------------------------------------------------------------- */
+
+let deferredInstallPrompt = null;
+
+function isStandalonePwa() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function updateInstallUi() {
+  const installed = isStandalonePwa();
+  const ios = isIosDevice();
+
+  // Hide floating top install button once user is inside the installed app
+  ui.installAppBtn.hidden = installed;
+
+  ui.installDoneWrap.hidden = !installed;
+  ui.installNativeWrap.hidden = installed || !deferredInstallPrompt;
+
+  if (installed) {
+    ui.installStatus.textContent = '✅ Installée sur votre téléphone (mode hors-ligne actif)';
+    ui.installIosWrap.hidden = true;
+    ui.installAndroidWrap.hidden = true;
+  } else if (deferredInstallPrompt) {
+    ui.installStatus.textContent = '⚡ Installation directe disponible en 1 clic !';
+    ui.installIosWrap.hidden = !ios;
+    ui.installAndroidWrap.hidden = true;
+  } else if (ios) {
+    ui.installStatus.textContent = '🍎 Ajoutez Santidle à votre écran d’accueil via Safari';
+    ui.installIosWrap.hidden = false;
+    ui.installAndroidWrap.hidden = true;
+  } else {
+    ui.installStatus.textContent = '📱 Installez Santidle comme une vraie appli mobile';
+    ui.installIosWrap.hidden = false;
+    ui.installAndroidWrap.hidden = false;
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  updateInstallUi();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallUi();
+  engine.showToast('📲 Santidle a été installé sur votre téléphone !');
+});
+
+async function triggerNativeInstallOrModal() {
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        closeDialogSmoothly(ui.installDialog);
+      }
+      updateInstallUi();
+      return;
+    } catch {}
+  }
+  updateInstallUi();
+  ui.installDialog.showModal();
+}
+
+ui.installAppBtn.addEventListener('click', () => {
+  updateInstallUi();
+  ui.installDialog.showModal();
+});
+
+ui.settingsInstallBtn.addEventListener('click', async () => {
+  await closeDialogSmoothly(ui.settingsDialog);
+  updateInstallUi();
+  ui.installDialog.showModal();
+});
+
+ui.triggerPwaInstallBtn.addEventListener('click', triggerNativeInstallOrModal);
+
+// Register Service Worker for offline mobile app support
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+updateInstallUi();
+
+/* --------------------------------------------------------------------------
+   Desktop Taskbar Mode, Audio, AutoCast, Fullscreen & Controls
    -------------------------------------------------------------------------- */
 
 function setUiMode(mode) {
   const isTaskbar = mode === 'taskbar';
   document.body.dataset.mode = isTaskbar ? 'taskbar' : 'standard';
-  ui.modeToggleBtn.setAttribute('aria-pressed', String(isTaskbar));
-  ui.modeToggleLabel.textContent = isTaskbar ? 'Vue complète' : 'Barre des tâches';
+  if (ui.modeToggleBtn) {
+    ui.modeToggleBtn.setAttribute('aria-pressed', String(isTaskbar));
+  }
   if (!isTaskbar) {
-    ui.commandDock.classList.remove('is-open');
+    ui.rpgDeck.classList.remove('is-open');
     ui.drawerToggleBtn.setAttribute('aria-expanded', 'false');
   }
   try {
@@ -183,29 +586,20 @@ function setUiMode(mode) {
   requestAnimationFrame(() => renderer.resize());
 }
 
-const savedMode = (() => {
-  try {
-    return localStorage.getItem(MODE_KEY);
-  } catch {
-    return null;
-  }
-})();
-if (savedMode === 'taskbar') setUiMode('taskbar');
+try {
+  if (localStorage.getItem(MODE_KEY) === 'taskbar') setUiMode('taskbar');
+} catch {}
 
-ui.modeToggleBtn.addEventListener('click', () => {
+ui.modeToggleBtn?.addEventListener('click', () => {
   setUiMode(document.body.dataset.mode === 'taskbar' ? 'standard' : 'taskbar');
 });
 
-ui.exitTaskbarBtn.addEventListener('click', () => setUiMode('standard'));
+ui.exitTaskbarBtn?.addEventListener('click', () => setUiMode('standard'));
 
-ui.drawerToggleBtn.addEventListener('click', () => {
-  const open = ui.commandDock.classList.toggle('is-open');
+ui.drawerToggleBtn?.addEventListener('click', () => {
+  const open = ui.rpgDeck.classList.toggle('is-open');
   ui.drawerToggleBtn.setAttribute('aria-expanded', String(open));
 });
-
-/* --------------------------------------------------------------------------
-   Sound, Music Box, Auto-Cast, Canvas Click & Keyboard Controls
-   -------------------------------------------------------------------------- */
 
 function syncAudioButtons() {
   ui.soundBtn.setAttribute('aria-pressed', String(audio.enabled));
@@ -241,12 +635,11 @@ ui.autoCastBtn.addEventListener('click', () => {
   engine.save();
 });
 
-/* Fullscreen & Mobile Landscape Lock */
+/* Fullscreen toggle inside Options */
 function syncFullscreenButton() {
   const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   ui.fullscreenBtn.setAttribute('aria-pressed', String(active));
-  ui.fsEnterIcon.hidden = active;
-  ui.fsExitIcon.hidden = !active;
+  ui.fullscreenBtn.textContent = active ? '✕ Quitter plein écran' : '⛶ Plein écran';
 }
 
 ui.fullscreenBtn.addEventListener('click', async () => {
@@ -259,29 +652,16 @@ ui.fullscreenBtn.addEventListener('click', async () => {
       } else if (root.webkitRequestFullscreen) {
         await root.webkitRequestFullscreen();
       } else {
-        engine.showToast('📱 Tournez votre téléphone en mode paysage pour jouer en plein écran !');
+        engine.showToast('📱 Installez Santidle sur votre écran d’accueil pour le vrai plein écran !');
         return;
       }
-      // Lock to landscape on mobile / coarse-pointer devices
-      if (window.matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
-        try {
-          await screen.orientation.lock('landscape');
-        } catch {}
-      }
-    } else {
-      if (screen.orientation?.unlock) {
-        try {
-          screen.orientation.unlock();
-        } catch {}
-      }
-      if (document.exitFullscreen) {
-        await document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) {
-        await document.webkitExitFullscreen();
-      }
+    } else if (document.exitFullscreen) {
+      await document.exitFullscreen();
+    } else if (document.webkitExitFullscreen) {
+      await document.webkitExitFullscreen();
     }
   } catch {
-    engine.showToast('📱 Tournez votre téléphone en paysage pour la vue large !');
+    engine.showToast('📱 Installez Santidle pour jouer en plein écran !');
   } finally {
     syncFullscreenButton();
     requestAnimationFrame(() => renderer.resize());
@@ -297,11 +677,12 @@ window.addEventListener('orientationchange', () => {
   setTimeout(() => {
     renderer.resize();
     renderer.resizeSnow();
-  }, 150);
+  }, 160);
 });
 
 syncFullscreenButton();
 
+/* Canvas Tap / Keyboard Controls */
 let hasClickedCanvas = false;
 function fireClickThrow(normX = 0.68, normY = 0.6) {
   if (!hasClickedCanvas) {
@@ -319,7 +700,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (ui.relicsDialog.open || ui.settingsDialog.open) return;
+  if (ui.installDialog.open || ui.settingsDialog.open) return;
   if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
   if (e.code === 'Space') {
@@ -331,34 +712,44 @@ window.addEventListener('keydown', (e) => {
     engine.triggerSkill('hotCocoa');
   } else if (e.key === '3') {
     engine.triggerSkill('rudolphTurbo');
+  } else if (e.key === '4') {
+    engine.triggerSkill('frostShield');
   } else if (e.key.toLowerCase() === 't') {
     setUiMode(document.body.dataset.mode === 'taskbar' ? 'standard' : 'taskbar');
   }
 });
 
-/* --------------------------------------------------------------------------
-   Upgrades, Buy Multiplier, Skills & Boss Retry
-   -------------------------------------------------------------------------- */
+/* Quest Claim */
+ui.questBtn.addEventListener('click', () => {
+  if (engine.claimCurrentQuest()) {
+    if (activeTab === 'bag') renderBagTab();
+    syncUi();
+  }
+});
 
+/* Buy Multiplier Sync across Hero & Team toolbars */
 for (const btn of ui.multBtns) {
   btn.addEventListener('click', () => {
     const val = btn.dataset.mult;
     engine.buyMult = val === 'max' ? 'max' : Number(val);
     for (const b of ui.multBtns) {
-      b.classList.toggle('is-selected', b === btn);
+      b.classList.toggle('is-selected', b.dataset.mult === val);
     }
     syncUi();
   });
 }
 
-document.getElementById('upgrades-grid').addEventListener('click', (e) => {
+function handleUpgradeClick(e) {
   const btn = e.target.closest('[data-buy]');
   if (!btn || btn.disabled) return;
   engine.buyUpgrade(btn.dataset.buy);
   syncUi();
-});
+}
 
-document.querySelector('.skills-cluster').addEventListener('click', (e) => {
+ui.heroUpgradesList.addEventListener('click', handleUpgradeClick);
+ui.teamUpgradesList.addEventListener('click', handleUpgradeClick);
+
+document.querySelector('.skills-row').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-skill]');
   if (!btn || btn.disabled) return;
   engine.triggerSkill(btn.dataset.skill);
@@ -371,76 +762,8 @@ ui.retryBossBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   Hotte Dialog (Gear, Prestige & Relics) & Settings Dialog
+   Settings Modal
    -------------------------------------------------------------------------- */
-
-function renderRelicsDialog() {
-  // Equipped Boss Gear
-  ui.gearGrid.innerHTML = '';
-  for (const [slotKey, def] of Object.entries(GEAR_SLOTS)) {
-    const item = engine.state.gear[slotKey];
-    const card = document.createElement('div');
-    card.className = 'gear-card';
-    if (item) {
-      card.style.borderColor = item.rarityColor;
-      card.innerHTML = `
-        <div class="gear-card-top">
-          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
-          <span class="gear-rarity" style="color:${item.rarityColor}">${item.rarityLabel}</span>
-        </div>
-        <strong class="gear-item-name">${item.name}</strong>
-        <span class="gear-item-bonus">+${Math.round(item.bonus * 100)}% ${def.statLabel}</span>
-      `;
-    } else {
-      card.innerHTML = `
-        <div class="gear-card-top">
-          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
-          <span class="gear-rarity" style="color:var(--text-muted)">Vide</span>
-        </div>
-        <strong class="gear-item-name" style="color:var(--text-muted)">Vainquez un Boss</strong>
-        <span class="gear-item-bonus" style="color:var(--text-muted)">Butin automatique</span>
-      `;
-    }
-    ui.gearGrid.appendChild(card);
-  }
-
-  // Prestige
-  const pending = engine.getPendingPrestigeStars();
-  const currentStars = engine.state.stars;
-  ui.prestigeInfo.innerHTML = `Étoiles actuelles : <strong>${currentStars} ★</strong> (Bonus actuel : +${currentStars * 25}%)`;
-  ui.prestigeBtn.disabled = pending <= 0;
-  ui.prestigeBtn.textContent = pending > 0 ? `Nouvelle Nuit (+${pending} ★)` : 'Atteignez le Niv. 5';
-
-  // Relics
-  ui.relicsList.innerHTML = '';
-  for (const r of RELICS) {
-    const unlocked = engine.state.unlockedRelics.includes(r.id);
-    const li = document.createElement('li');
-    li.className = `relic-item ${unlocked ? 'is-unlocked' : 'is-locked'}`;
-    li.innerHTML = `
-      <span class="relic-emoji" aria-hidden="true">${unlocked ? r.emoji : '🔒'}</span>
-      <div class="relic-text">
-        <span class="relic-name">${r.name}</span>
-        <span class="relic-bonus">${r.bonusText}</span>
-        <span class="relic-req">${unlocked ? 'Débloquée' : r.reqText}</span>
-      </div>
-    `;
-    ui.relicsList.appendChild(li);
-  }
-}
-
-ui.relicsBtn.addEventListener('click', () => {
-  engine.unseenRelics = false;
-  renderRelicsDialog();
-  ui.relicsDialog.showModal();
-});
-
-ui.prestigeBtn.addEventListener('click', () => {
-  if (engine.doPrestige()) {
-    renderRelicsDialog();
-    syncUi();
-  }
-});
 
 let resetArmed = false;
 let resetTimer = null;
@@ -449,8 +772,10 @@ function renderSettingsDialog() {
   ui.statBestStage.textContent = String(engine.state.bestStage);
   ui.statKills.textContent = formatNum(engine.state.totalKills);
   ui.statTotalGifts.textContent = formatNum(engine.state.totalGiftsDelivered);
+  ui.statChests.textContent = formatNum(engine.state.chestsOpened || 0);
   ui.statBreaks.textContent = formatNum(engine.state.bossesBroken || 0);
   ui.statSleighs.textContent = formatNum(engine.state.sleighsCaught || 0);
+  ui.statBestiary.textContent = `${(engine.state.discoveredEnemies || []).length} / ${Object.keys(ENEMY_TYPES).length}`;
   ui.statPrestiges.textContent = String(engine.state.prestiges);
   ui.saveFeedback.textContent = '';
   resetArmed = false;
@@ -471,7 +796,7 @@ ui.resetSaveBtn.addEventListener('click', () => {
   if (!resetArmed) {
     resetArmed = true;
     ui.resetSaveBtn.textContent = 'Confirmer la réinitialisation ?';
-    ui.saveFeedback.textContent = 'Cliquez à nouveau pour recommencer depuis le Niveau 1.';
+    ui.saveFeedback.textContent = 'Touchez à nouveau pour repartir du Niveau 1.';
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
       resetArmed = false;
@@ -482,7 +807,10 @@ ui.resetSaveBtn.addEventListener('click', () => {
   clearTimeout(resetTimer);
   resetArmed = false;
   engine.resetSave();
+  lastWorldRenderSig = '';
   renderSettingsDialog();
+  if (activeTab === 'bag') renderBagTab();
+  if (activeTab === 'world') renderWorldTab();
   syncAutoCastButton();
   syncUi();
   closeDialogSmoothly(ui.settingsDialog);
@@ -492,6 +820,8 @@ ui.resetSaveBtn.addEventListener('click', () => {
    HUD Synchronization (~10 Hz)
    -------------------------------------------------------------------------- */
 
+let lastBagSig = '';
+
 function syncUi() {
   const s = engine.state;
   const st = engine.stats;
@@ -500,28 +830,14 @@ function syncUi() {
 
   ui.heroFrame.classList.toggle('is-fever', engine.feverActive > 0);
 
+  ui.cp.textContent = formatNum(st.combatPower);
   ui.gifts.textContent = formatNum(s.giftsDelivered);
   ui.candy.textContent = formatNum(s.candy);
   ui.chipStars.hidden = s.stars <= 0;
-  ui.stars.textContent = `${s.stars} ★`;
-  ui.relicsBadge.hidden = !(engine.unseenRelics || engine.getPendingPrestigeStars() > 0);
+  ui.stars.textContent = `${s.stars}`;
 
-  ui.stageNum.textContent = tour > 1 ? `Niv. ${s.stage} · T${tour}` : `Niveau ${s.stage}`;
+  ui.stageNum.textContent = tour > 1 ? `Niv. ${s.stage} · T${tour}` : `Niv. ${s.stage}`;
   ui.biomeName.textContent = biome.name;
-
-  ui.stageStatus.classList.remove('is-boss', 'is-delivery');
-  if (engine.phase === 'approach_house' || engine.phase === 'delivering') {
-    ui.stageStatus.textContent = 'Livraison !';
-    ui.stageStatus.classList.add('is-delivery');
-  } else if (s.farmingStage) {
-    ui.stageStatus.textContent = 'Entraînement';
-  } else if (engine.enemy && engine.enemy.isBoss) {
-    ui.stageStatus.textContent = engine.enemy.charging ? '⚡ Charge Boss !' : 'Combat de Boss';
-    ui.stageStatus.classList.add('is-boss');
-  } else {
-    ui.stageStatus.textContent = 'En route';
-  }
-
   ui.retryBossBtn.hidden = !s.farmingStage;
 
   const activeStep = engine.phase === 'approach_house' || engine.phase === 'delivering' ? 5 : s.encounterIndex;
@@ -533,31 +849,44 @@ function syncUi() {
 
   // Hero HP
   const hpPct = Math.max(0, Math.min(100, (s.hp / st.maxHp) * 100));
-  ui.hpText.textContent = `${formatNum(Math.ceil(s.hp))} / ${formatNum(st.maxHp)} PV`;
+  ui.hpText.textContent = `${formatNum(Math.ceil(s.hp))} / ${formatNum(st.maxHp)}`;
   ui.hpFill.style.width = `${hpPct.toFixed(1)}%`;
   ui.hpFill.classList.toggle('is-low', hpPct < 30);
   ui.hpBarWrap.setAttribute('aria-valuemax', String(st.maxHp));
   ui.hpBarWrap.setAttribute('aria-valuenow', String(Math.ceil(s.hp)));
 
-  // Fever Gauge
+  // Fever
   const feverPct = Math.max(0, Math.min(100, engine.fever));
   ui.feverFill.style.width = `${feverPct.toFixed(1)}%`;
   ui.feverFill.classList.toggle('is-active', engine.feverActive > 0);
   ui.feverBarWrap.setAttribute('aria-valuenow', String(Math.round(feverPct)));
   if (engine.feverActive > 0) {
-    ui.feverLabel.textContent = '✨ Féerie !';
+    ui.feverLabel.textContent = '🔥 Féerie !';
     ui.feverText.textContent = `${Math.ceil(engine.feverActive)}s`;
   } else {
-    ui.feverLabel.textContent = 'Féerie';
+    ui.feverLabel.textContent = '✨ Féerie';
     ui.feverText.textContent = `${Math.floor(feverPct)}%`;
   }
 
+  // Stats pills
   ui.statAtk.textContent = formatNum(st.atk);
   ui.statSpd.textContent = `${st.attackSpeed.toFixed(1)}/s`;
   ui.statCrit.textContent = `${Math.round(st.critChance * 100)}%`;
   ui.statDps.textContent = formatNum(st.totalDps);
-  ui.logLine.textContent = engine.logMessage;
+  ui.teamDps.textContent = `${formatNum(st.reindeerDps + st.elfDps + st.bearDps)} DPS`;
+  ui.teamArmor.textContent = `${Math.round(st.bearArmor * 100)}%`;
 
+  // Quest Strip
+  const q = engine.getCurrentQuest();
+  ui.questNum.textContent = `Quête #${q.number}`;
+  ui.questText.textContent = q.text;
+  ui.questProg.textContent = `${formatNum(q.current)}/${formatNum(q.target)}`;
+  ui.questBtn.classList.toggle('is-ready', q.completed);
+  ui.questReward.textContent = q.completed
+    ? '🎁 RÉCLAMER !'
+    : `+${formatNum(q.rewardCandy)} 🍬 +${q.rewardGifts} 🎁`;
+
+  // Toast
   if (engine.toastTimer > 0 && engine.toastMessage) {
     ui.toast.hidden = false;
     ui.toast.textContent = engine.toastMessage;
@@ -565,7 +894,7 @@ function syncUi() {
     ui.toast.hidden = true;
   }
 
-  // Skills
+  // 4 Skills
   for (const [id, def] of Object.entries(SKILLS)) {
     const sk = s.skills[id];
     const btn = document.querySelector(`[data-skill="${id}"]`);
@@ -577,10 +906,10 @@ function syncUi() {
     const ratio = sk.cd > 0 ? Math.min(1, sk.cd / cdMax) : 0;
     btn.disabled = sk.cd > 0;
     btn.classList.toggle('is-active-buff', sk.active > 0);
-    maskEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
+    maskEl.style.transform = `scaleY(${ratio.toFixed(3)})`;
 
     if (sk.active > 0) {
-      descEl.textContent = `Actif ${Math.ceil(sk.active)}s`;
+      descEl.textContent = `${Math.ceil(sk.active)}s`;
     } else if (sk.cd > 0) {
       descEl.textContent = `${Math.ceil(sk.cd)}s`;
     } else {
@@ -588,10 +917,10 @@ function syncUi() {
     }
   }
 
-  // Upgrades
+  // Upgrades (Hero + Team)
   for (const [id, def] of Object.entries(UPGRADES)) {
-    const lvl = s.upgrades[id];
-    const card = document.querySelector(`.upgrade-card[data-upgrade="${id}"]`);
+    const lvl = s.upgrades[id] || 0;
+    const card = document.querySelector(`.rpg-row-card[data-upgrade="${id}"]`);
     const lvlEl = document.getElementById(`upg-lvl-${id}`);
     const descEl = document.getElementById(`upg-desc-${id}`);
     const costEl = document.getElementById(`upg-cost-${id}`);
@@ -613,23 +942,42 @@ function syncUi() {
       canAfford = s.candy >= cost;
     }
 
-    lvlEl.textContent = `Niv. ${lvl}`;
+    lvlEl.textContent = lvl > 0 ? `Niv.${lvl}` : 'Nouveau';
     descEl.textContent = def.desc(lvl);
     costEl.textContent = formatNum(cost);
+
+    const isCompanion = def.category === 'team';
     const actionLabel =
-      (id === 'reindeer' || id === 'elf') && lvl === 0
+      isCompanion && lvl === 0
         ? 'Recruter'
         : qty > 1
-          ? `Améliorer +${qty}`
+          ? `+${qty} Niv.`
           : 'Améliorer';
-    btn.querySelector('.buy-btn-action').textContent = actionLabel;
+    btn.querySelector('.btn-main-txt').textContent = actionLabel;
     btn.disabled = !canAfford;
     card.classList.toggle('is-affordable', canAfford);
+  }
+
+  // Bottom Nav Notification Dots
+  ui.dotHero.hidden = !engine.hasAffordableInCategory('hero');
+  ui.dotTeam.hidden = !engine.hasAffordableInCategory('team');
+  const bagAlert = engine.canOpenGiftChest() || engine.unseenRelics || engine.getPendingPrestigeStars() > 0;
+  ui.dotBag.hidden = !bagAlert;
+
+  // Keep active Bag or World tab reactive
+  if (activeTab === 'bag') {
+    const bagSig = `${s.giftsDelivered}|${s.stars}|${s.stage}|${s.unlockedRelics.length}|${engine.lastChestResult?.ts || 0}`;
+    if (bagSig !== lastBagSig) {
+      lastBagSig = bagSig;
+      renderBagTab();
+    }
+  } else if (activeTab === 'world') {
+    renderWorldTab();
   }
 }
 
 /* --------------------------------------------------------------------------
-   Main Animation Loop
+   Main Animation Loop (battery-conscious pause on hidden tab)
    -------------------------------------------------------------------------- */
 
 let lastTs = performance.now();
@@ -640,18 +988,21 @@ function tick(now) {
   lastTs = now;
 
   engine.update(dt);
-  renderer.render(engine, dt);
-
-  uiAccum += dt;
-  if (uiAccum >= 0.1) {
-    uiAccum = 0;
-    syncUi();
+  if (!document.hidden) {
+    renderer.render(engine, dt);
+    uiAccum += dt;
+    if (uiAccum >= 0.1) {
+      uiAccum = 0;
+      syncUi();
+    }
   }
 
   requestAnimationFrame(tick);
 }
 
 renderer.loadAssets().then(() => {
+  renderBagTab();
+  renderWorldTab();
   syncUi();
   requestAnimationFrame(tick);
 });
