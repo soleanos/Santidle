@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Santidle — La Tournée du Père Noël | RPG Idle Taskbar Hero</title>
-  <meta name="description" content="Santidle est un RPG idle de Noël en mode Taskbar Hero : accompagnez le Père Noël et Rodolphe à travers des niveaux enneigés, affrontez bonshommes de neige et Krampus, et livrez tous les cadeaux par la cheminée !">
+  <meta name="description" content="Santidle est un RPG idle de Noël en mode Taskbar Hero : accompagnez le Père Noël, Rodolphe et le Lutin d'Atelier à travers 5 biomes enneigés, brisez les boss, attrapez le Traîneau Doré et livrez tous les cadeaux par la cheminée !">
   <meta name="theme-color" content="#0b1526">
 
   <link rel="icon" type="image/png" href="./assets/favicon.png">
@@ -18,7 +18,6 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body data-mode="standard">
-  <!-- Ambient falling snow canvas behind the UI -->
   <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
 
   <div class="app-shell">
@@ -84,7 +83,7 @@
           type="button"
           id="btn-relics"
           class="icon-btn"
-          aria-label="Ouvrir la Hotte de Noël et les Reliques"
+          aria-label="Ouvrir la Hotte de Noël, l'Équipement et les Reliques"
         >
           <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -95,10 +94,24 @@
 
         <button
           type="button"
+          id="btn-music"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Activer ou couper la boîte à musique de Noël"
+        >
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
           id="btn-sound"
           class="icon-btn"
           aria-pressed="false"
-          aria-label="Activer ou couper les sons de Noël"
+          aria-label="Activer ou couper les effets sonores"
         >
           <svg id="icon-sound-on" class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -126,7 +139,7 @@
       </nav>
     </header>
 
-    <!-- Atmospheric spacer shown in Taskbar Mode so the snowy sky breathes above the docked hero bar -->
+    <!-- Atmospheric spacer shown in Taskbar Mode -->
     <section class="taskbar-sky-banner" id="taskbar-sky-banner" aria-hidden="true">
       <p class="sky-whisper">Mode Barre des tâches actif — Le Père Noël poursuit sa tournée en continu</p>
       <button type="button" id="btn-exit-taskbar" class="sky-restore-btn">
@@ -136,8 +149,7 @@
 
     <!-- Main Playable Stage + Controls -->
     <main class="game-stage" id="game-stage">
-      <!-- Taskbar Hero Strip Container -->
-      <section class="hero-strip-frame" aria-label="Zone de combat du Père Noël">
+      <section class="hero-strip-frame" id="hero-strip-frame" aria-label="Zone de combat du Père Noël">
         <!-- Stage Header Bar -->
         <div class="strip-header">
           <div class="stage-identity">
@@ -178,40 +190,53 @@
           </div>
         </div>
 
-        <!-- The Living Canvas Strip -->
+        <!-- Living Canvas Strip -->
         <div class="canvas-viewport" id="canvas-viewport">
           <canvas
             id="game-canvas"
             class="game-canvas"
             role="img"
-            aria-label="Le Père Noël avance dans le niveau, combat des ennemis hivernaux et livre des cadeaux par la cheminée. Cliquez ou appuyez sur Espace pour lancer un cadeau bonus."
+            aria-label="Le Père Noël avance dans le niveau avec Rodolphe et son Lutin, combat des ennemis hivernaux, attrape le Traîneau Doré et livre des cadeaux par la cheminée. Cliquez ou appuyez sur Espace pour lancer un cadeau bonus."
             tabindex="0"
           ></canvas>
 
-          <!-- Subtle diegetic click hint (fades out after first click) -->
           <div class="canvas-hint" id="canvas-hint" aria-hidden="true">
-            Cliquez ou appuyez sur <kbd>Espace</kbd> pour lancer un cadeau !
+            Cliquez ou appuyez sur <kbd>Espace</kbd> pour lancer un cadeau et briser les Boss !
           </div>
 
-          <!-- Toast Banner inside the strip for deliveries & milestones -->
           <div class="strip-toast" id="strip-toast" role="status" aria-live="polite" hidden></div>
         </div>
 
-        <!-- Integrated Vitals & Skills Bar right beneath the canvas (true Taskbar Hero feel) -->
+        <!-- Integrated Vitals, Fever Gauge & Active Skills Ribbon -->
         <div class="vitals-ribbon">
           <div class="hero-vitals">
-            <div class="hp-header">
-              <span class="hp-title">Père Noël</span>
-              <span class="hp-numbers" id="ui-hp-text">100 / 100 PV</span>
+            <div class="bars-pair">
+              <div class="bar-col">
+                <div class="hp-header">
+                  <span class="hp-title">Père Noël</span>
+                  <span class="hp-numbers" id="ui-hp-text">100 / 100 PV</span>
+                </div>
+                <div class="hp-track" role="progressbar" aria-label="Points de vie du Père Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="ui-hp-bar-wrap">
+                  <div class="hp-fill" id="ui-hp-fill"></div>
+                </div>
+              </div>
+
+              <div class="bar-col bar-col--fever">
+                <div class="hp-header">
+                  <span class="hp-title fever-title" id="ui-fever-label">Féerie de Noël</span>
+                  <span class="hp-numbers fever-numbers" id="ui-fever-text">0%</span>
+                </div>
+                <div class="hp-track fever-track" role="progressbar" aria-label="Jauge de Féerie de Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ui-fever-bar-wrap">
+                  <div class="fever-fill" id="ui-fever-fill"></div>
+                </div>
+              </div>
             </div>
-            <div class="hp-track" role="progressbar" aria-label="Points de vie du Père Noël" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="ui-hp-bar-wrap">
-              <div class="hp-fill" id="ui-hp-fill"></div>
-            </div>
+
             <div class="stat-micro-row">
-              <span>ATK <strong id="ui-stat-atk">12</strong></span>
+              <span>ATK <strong id="ui-stat-atk">11</strong></span>
               <span>VIT <strong id="ui-stat-spd">1.0/s</strong></span>
               <span>CRIT <strong id="ui-stat-crit">8%</strong></span>
-              <span>DPS <strong id="ui-stat-dps">0</strong></span>
+              <span>DPS <strong id="ui-stat-dps">12</strong></span>
             </div>
           </div>
 
@@ -265,7 +290,7 @@
         <div class="dock-header">
           <div class="dock-title-group">
             <h2 class="dock-heading">Atelier d'Améliorations</h2>
-            <p class="dock-subtitle" id="ui-log-line">Le Père Noël commence sa tournée hivernale.</p>
+            <p class="dock-subtitle" id="ui-log-line">Le Père Noël entame sa grande tournée de Noël.</p>
           </div>
 
           <div class="buy-mult-group" role="group" aria-label="Quantité d'achat">
@@ -276,73 +301,69 @@
         </div>
 
         <div class="upgrades-grid" id="upgrades-grid">
-          <!-- Upgrade 1: ATK -->
           <article class="upgrade-card" data-upgrade="cane">
             <div class="upgrade-head">
               <span class="upgrade-emblem" aria-hidden="true">
-                <img src="./assets/candy.webp" alt="" width="28" height="36" loading="lazy">
+                <img src="./assets/candy.webp" alt="" width="24" height="34" loading="lazy">
               </span>
               <div class="upgrade-info">
                 <h3 class="upgrade-name">Sucre d'Orge</h3>
-                <p class="upgrade-effect" id="upg-desc-cane">+4 Attaque & Clic</p>
+                <p class="upgrade-effect" id="upg-desc-cane">+7 Attaque & Clic</p>
               </div>
               <span class="upgrade-lvl" id="upg-lvl-cane">Niv. 1</span>
             </div>
             <button type="button" class="buy-btn" id="btn-buy-cane" data-buy="cane">
               <span class="buy-btn-action">Améliorer</span>
               <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="13" height="16">
-                <span id="upg-cost-cane">15</span>
+                <img src="./assets/candy.webp" alt="" width="12" height="16">
+                <span id="upg-cost-cane">19</span>
               </span>
             </button>
           </article>
 
-          <!-- Upgrade 2: HP & Regen -->
           <article class="upgrade-card" data-upgrade="coat">
             <div class="upgrade-head">
-              <span class="upgrade-emblem emblem-coat" aria-hidden="true">🧥</span>
+              <span class="upgrade-emblem" aria-hidden="true">🧥</span>
               <div class="upgrade-info">
                 <h3 class="upgrade-name">Manteau Fourré</h3>
-                <p class="upgrade-effect" id="upg-desc-coat">+35 PV Max & Régén</p>
+                <p class="upgrade-effect" id="upg-desc-coat">+51 PV Max & Régén</p>
               </div>
               <span class="upgrade-lvl" id="upg-lvl-coat">Niv. 1</span>
             </div>
             <button type="button" class="buy-btn" id="btn-buy-coat" data-buy="coat">
               <span class="buy-btn-action">Améliorer</span>
               <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="13" height="16">
-                <span id="upg-cost-coat">18</span>
+                <img src="./assets/candy.webp" alt="" width="12" height="16">
+                <span id="upg-cost-coat">21</span>
               </span>
             </button>
           </article>
 
-          <!-- Upgrade 3: Speed & Crit -->
           <article class="upgrade-card" data-upgrade="boots">
             <div class="upgrade-head">
-              <span class="upgrade-emblem emblem-boots" aria-hidden="true">🥾</span>
+              <span class="upgrade-emblem" aria-hidden="true">🥾</span>
               <div class="upgrade-info">
                 <h3 class="upgrade-name">Bottes de Lutin</h3>
-                <p class="upgrade-effect" id="upg-desc-boots">+Vitesse & % Critique</p>
+                <p class="upgrade-effect" id="upg-desc-boots">+Vitesse & +1,5% Crit</p>
               </div>
               <span class="upgrade-lvl" id="upg-lvl-boots">Niv. 1</span>
             </div>
             <button type="button" class="buy-btn" id="btn-buy-boots" data-buy="boots">
               <span class="buy-btn-action">Améliorer</span>
               <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="13" height="16">
-                <span id="upg-cost-boots">25</span>
+                <img src="./assets/candy.webp" alt="" width="12" height="16">
+                <span id="upg-cost-boots">34</span>
               </span>
             </button>
           </article>
 
-          <!-- Upgrade 4: Reindeer Helper & Candy Bonus -->
           <article class="upgrade-card" data-upgrade="reindeer">
             <div class="upgrade-head">
               <span class="upgrade-emblem" aria-hidden="true">
-                <img src="./assets/reindeer.webp" alt="" width="34" height="34" loading="lazy">
+                <img src="./assets/reindeer.webp" alt="" width="32" height="32" loading="lazy">
               </span>
               <div class="upgrade-info">
-                <h3 class="upgrade-name">Rodolphe & Lutins</h3>
+                <h3 class="upgrade-name">Rodolphe</h3>
                 <p class="upgrade-effect" id="upg-desc-reindeer">Invoque Rodolphe (+DPS & Or)</p>
               </div>
               <span class="upgrade-lvl" id="upg-lvl-reindeer">Niv. 0</span>
@@ -350,8 +371,28 @@
             <button type="button" class="buy-btn" id="btn-buy-reindeer" data-buy="reindeer">
               <span class="buy-btn-action">Recruter</span>
               <span class="buy-btn-cost">
-                <img src="./assets/candy.webp" alt="" width="13" height="16">
-                <span id="upg-cost-reindeer">35</span>
+                <img src="./assets/candy.webp" alt="" width="12" height="16">
+                <span id="upg-cost-reindeer">28</span>
+              </span>
+            </button>
+          </article>
+
+          <article class="upgrade-card" data-upgrade="elf">
+            <div class="upgrade-head">
+              <span class="upgrade-emblem" aria-hidden="true">
+                <img src="./assets/helper_elf.webp" alt="" width="28" height="34" loading="lazy">
+              </span>
+              <div class="upgrade-info">
+                <h3 class="upgrade-name">Lutin d'Atelier</h3>
+                <p class="upgrade-effect" id="upg-desc-elf">Invoque un Lutin (+Étoiles & Soin)</p>
+              </div>
+              <span class="upgrade-lvl" id="upg-lvl-elf">Niv. 0</span>
+            </div>
+            <button type="button" class="buy-btn" id="btn-buy-elf" data-buy="elf">
+              <span class="buy-btn-action">Recruter</span>
+              <span class="buy-btn-cost">
+                <img src="./assets/candy.webp" alt="" width="12" height="16">
+                <span id="upg-cost-elf">55</span>
               </span>
             </button>
           </article>
@@ -360,30 +401,35 @@
     </main>
   </div>
 
-  <!-- Native Modal Dialog: Hotte de Noël (Relics & Prestige) -->
+  <!-- Native Modal Dialog: Hotte de Noël (Gear, Prestige & Relics) -->
   <dialog id="dialog-relics" class="modal-dialog" closedby="any" aria-labelledby="relics-title">
     <div class="modal-surface">
       <div class="modal-header">
-        <h1 id="relics-title" class="modal-title">Hotte de Noël & Reliques</h1>
+        <h1 id="relics-title" class="modal-title">Hotte de Noël, Équipement & Reliques</h1>
         <form method="dialog">
           <button type="submit" class="modal-close-btn" aria-label="Fermer la fenêtre">✕</button>
         </form>
       </div>
 
       <div class="modal-body">
+        <section class="gear-section" aria-labelledby="gear-heading">
+          <h2 id="gear-heading" class="section-subtitle">Équipement de Boss (Équipé automatiquement)</h2>
+          <div class="gear-grid" id="ui-gear-grid"></div>
+        </section>
+
         <section class="prestige-panel" aria-labelledby="prestige-heading">
           <div class="prestige-copy">
             <h2 id="prestige-heading" class="section-subtitle">Nouvelle Nuit de Noël (Prestige)</h2>
             <p class="prestige-desc">
-              À partir du <strong>Niveau 5</strong>, relancez une nouvelle tournée pour convertir vos paquets livrés en
-              <strong>Étoiles de Magie</strong> permanentes (+25% ATK, PV et Sucres d'Orge par étoile).
+              À partir du <strong>Niveau 5</strong>, relancez une tournée pour gagner des
+              <strong>Étoiles de Magie</strong> (+25% ATK, PV et Sucres d'Orge par étoile). Votre équipement et vos reliques sont conservés !
             </p>
             <p class="prestige-stats" id="ui-prestige-info">
-              Étoiles actuelles : <strong>0</strong> (Bonus actuel : +0%)
+              Étoiles actuelles : <strong>0 ★</strong> (Bonus actuel : +0%)
             </p>
           </div>
           <button type="button" id="btn-prestige" class="prestige-btn" disabled>
-            Gagner +0 ★
+            Atteignez le Niv. 5
           </button>
         </section>
 
@@ -399,7 +445,7 @@
   <dialog id="dialog-settings" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
     <div class="modal-surface">
       <div class="modal-header">
-        <h1 id="settings-title" class="modal-title">Options & Sauvegarde</h1>
+        <h1 id="settings-title" class="modal-title">Options & Journal de la Tournée</h1>
         <form method="dialog">
           <button type="submit" class="modal-close-btn" aria-label="Fermer les options">✕</button>
         </form>
@@ -407,11 +453,13 @@
 
       <div class="modal-body">
         <section class="stats-summary" aria-labelledby="stats-heading">
-          <h2 id="stats-heading" class="section-subtitle">Journal de la Tournée</h2>
+          <h2 id="stats-heading" class="section-subtitle">Statistiques</h2>
           <dl class="stats-dl">
             <div><dt>Niveau record</dt><dd id="stat-best-stage">1</dd></div>
             <div><dt>Ennemis vaincus</dt><dd id="stat-kills">0</dd></div>
             <div><dt>Paquets livrés (total)</dt><dd id="stat-total-gifts">0</dd></div>
+            <div><dt>Boss brisés</dt><dd id="stat-breaks">0</dd></div>
+            <div><dt>Traîneaux Dorés</dt><dd id="stat-sleighs">0</dd></div>
             <div><dt>Tournées (Prestiges)</dt><dd id="stat-prestiges">0</dd></div>
           </dl>
         </section>
@@ -419,7 +467,7 @@
         <section class="shortcuts-box" aria-labelledby="shortcuts-heading">
           <h2 id="shortcuts-heading" class="section-subtitle">Raccourcis Clavier</h2>
           <ul class="shortcuts-list">
-            <li><kbd>Espace</kbd> Lancer un cadeau sur l'ennemi</li>
+            <li><kbd>Espace</kbd> Lancer un cadeau (et briser les attaques de Boss)</li>
             <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Activer les pouvoirs de Noël</li>
             <li><kbd>T</kbd> Basculer en mode Barre des tâches</li>
           </ul>

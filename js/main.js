@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Santidle — UI Controller, Modern Dialog Fallbacks & Main 60fps Loop
+   Santidle v2 — UI Controller, Modern Dialog Fallbacks, Music Box & Main Loop
    ========================================================================== */
 
-import { UPGRADES, SKILLS, RELICS, getBiomeForStage, formatNum } from './data.js';
+import { UPGRADES, SKILLS, RELICS, GEAR_SLOTS, getBiomeForStage, getTourNumber, formatNum } from './data.js';
 import { FestiveAudio } from './audio.js';
 import { SantidleEngine } from './engine.js';
 import { SantidleRenderer } from './renderer.js';
@@ -63,7 +63,6 @@ function setupModalDialog(dialog) {
     dialog.returnValue = '';
   });
 
-  // Fallback for browsers without native closedby="any" (e.g. Safari)
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     const isOutside = (e) => {
       const r = dialog.getBoundingClientRect();
@@ -93,8 +92,8 @@ const canvas = document.getElementById('game-canvas');
 const snowCanvas = document.getElementById('ambient-snow');
 const renderer = new SantidleRenderer(canvas, snowCanvas);
 
-// DOM references
 const ui = {
+  heroFrame: document.getElementById('hero-strip-frame'),
   gifts: document.getElementById('ui-gifts'),
   candy: document.getElementById('ui-candy'),
   stars: document.getElementById('ui-stars'),
@@ -109,6 +108,12 @@ const ui = {
   hpText: document.getElementById('ui-hp-text'),
   hpFill: document.getElementById('ui-hp-fill'),
   hpBarWrap: document.getElementById('ui-hp-bar-wrap'),
+
+  feverLabel: document.getElementById('ui-fever-label'),
+  feverText: document.getElementById('ui-fever-text'),
+  feverFill: document.getElementById('ui-fever-fill'),
+  feverBarWrap: document.getElementById('ui-fever-bar-wrap'),
+
   statAtk: document.getElementById('ui-stat-atk'),
   statSpd: document.getElementById('ui-stat-spd'),
   statCrit: document.getElementById('ui-stat-crit'),
@@ -124,6 +129,7 @@ const ui = {
   drawerToggleBtn: document.getElementById('btn-drawer-toggle'),
   commandDock: document.getElementById('command-dock'),
 
+  musicBtn: document.getElementById('btn-music'),
   soundBtn: document.getElementById('btn-sound'),
   soundOnIcon: document.getElementById('icon-sound-on'),
   soundOffIcon: document.getElementById('icon-sound-off'),
@@ -132,6 +138,7 @@ const ui = {
   relicsBtn: document.getElementById('btn-relics'),
   relicsBadge: document.getElementById('badge-relics'),
   relicsDialog: document.getElementById('dialog-relics'),
+  gearGrid: document.getElementById('ui-gear-grid'),
   relicsList: document.getElementById('ui-relics-list'),
   prestigeInfo: document.getElementById('ui-prestige-info'),
   prestigeBtn: document.getElementById('btn-prestige'),
@@ -141,6 +148,8 @@ const ui = {
   statBestStage: document.getElementById('stat-best-stage'),
   statKills: document.getElementById('stat-kills'),
   statTotalGifts: document.getElementById('stat-total-gifts'),
+  statBreaks: document.getElementById('stat-breaks'),
+  statSleighs: document.getElementById('stat-sleighs'),
   statPrestiges: document.getElementById('stat-prestiges'),
   saveNowBtn: document.getElementById('btn-save-now'),
   resetSaveBtn: document.getElementById('btn-reset-save'),
@@ -192,21 +201,36 @@ ui.drawerToggleBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   Sound, Auto-Cast, Canvas Click & Keyboard Controls
+   Sound, Music Box, Auto-Cast, Canvas Click & Keyboard Controls
    -------------------------------------------------------------------------- */
 
+function syncAudioButtons() {
+  ui.soundBtn.setAttribute('aria-pressed', String(audio.enabled));
+  ui.soundOnIcon.hidden = !audio.enabled;
+  ui.soundOffIcon.hidden = audio.enabled;
+  ui.musicBtn.setAttribute('aria-pressed', String(audio.enabled && audio.musicEnabled));
+}
+
 ui.soundBtn.addEventListener('click', () => {
-  const next = !audio.enabled;
-  audio.setEnabled(next);
-  ui.soundBtn.setAttribute('aria-pressed', String(next));
-  ui.soundOnIcon.hidden = !next;
-  ui.soundOffIcon.hidden = next;
+  audio.setEnabled(!audio.enabled);
+  syncAudioButtons();
+});
+
+ui.musicBtn.addEventListener('click', () => {
+  if (!audio.enabled) {
+    audio.setEnabled(true);
+    audio.setMusicEnabled(true);
+  } else {
+    audio.setMusicEnabled(!audio.musicEnabled);
+  }
+  syncAudioButtons();
 });
 
 function syncAutoCastButton() {
   ui.autoCastBtn.setAttribute('aria-pressed', String(Boolean(engine.state.autoCast)));
 }
 syncAutoCastButton();
+syncAudioButtons();
 
 ui.autoCastBtn.addEventListener('click', () => {
   engine.state.autoCast = !engine.state.autoCast;
@@ -283,16 +307,47 @@ ui.retryBossBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   Relics / Prestige Dialog & Settings Dialog
+   Hotte Dialog (Gear, Prestige & Relics) & Settings Dialog
    -------------------------------------------------------------------------- */
 
 function renderRelicsDialog() {
+  // Equipped Boss Gear
+  ui.gearGrid.innerHTML = '';
+  for (const [slotKey, def] of Object.entries(GEAR_SLOTS)) {
+    const item = engine.state.gear[slotKey];
+    const card = document.createElement('div');
+    card.className = 'gear-card';
+    if (item) {
+      card.style.borderColor = item.rarityColor;
+      card.innerHTML = `
+        <div class="gear-card-top">
+          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
+          <span class="gear-rarity" style="color:${item.rarityColor}">${item.rarityLabel}</span>
+        </div>
+        <strong class="gear-item-name">${item.name}</strong>
+        <span class="gear-item-bonus">+${Math.round(item.bonus * 100)}% ${def.statLabel}</span>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="gear-card-top">
+          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
+          <span class="gear-rarity" style="color:var(--text-muted)">Vide</span>
+        </div>
+        <strong class="gear-item-name" style="color:var(--text-muted)">Vainquez un Boss</strong>
+        <span class="gear-item-bonus" style="color:var(--text-muted)">Butin automatique</span>
+      `;
+    }
+    ui.gearGrid.appendChild(card);
+  }
+
+  // Prestige
   const pending = engine.getPendingPrestigeStars();
   const currentStars = engine.state.stars;
   ui.prestigeInfo.innerHTML = `Étoiles actuelles : <strong>${currentStars} ★</strong> (Bonus actuel : +${currentStars * 25}%)`;
   ui.prestigeBtn.disabled = pending <= 0;
   ui.prestigeBtn.textContent = pending > 0 ? `Nouvelle Nuit (+${pending} ★)` : 'Atteignez le Niv. 5';
 
+  // Relics
   ui.relicsList.innerHTML = '';
   for (const r of RELICS) {
     const unlocked = engine.state.unlockedRelics.includes(r.id);
@@ -330,6 +385,8 @@ function renderSettingsDialog() {
   ui.statBestStage.textContent = String(engine.state.bestStage);
   ui.statKills.textContent = formatNum(engine.state.totalKills);
   ui.statTotalGifts.textContent = formatNum(engine.state.totalGiftsDelivered);
+  ui.statBreaks.textContent = formatNum(engine.state.bossesBroken || 0);
+  ui.statSleighs.textContent = formatNum(engine.state.sleighsCaught || 0);
   ui.statPrestiges.textContent = String(engine.state.prestiges);
   ui.saveFeedback.textContent = '';
   resetArmed = false;
@@ -368,15 +425,17 @@ ui.resetSaveBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   HUD Synchronization (Throttled cleanly to ~10 Hz + on user interactions)
+   HUD Synchronization (~10 Hz)
    -------------------------------------------------------------------------- */
 
 function syncUi() {
   const s = engine.state;
   const st = engine.stats;
   const biome = getBiomeForStage(s.stage);
+  const tour = getTourNumber(s.stage);
 
-  // Currencies
+  ui.heroFrame.classList.toggle('is-fever', engine.feverActive > 0);
+
   ui.gifts.textContent = formatNum(s.giftsDelivered);
   ui.candy.textContent = formatNum(s.candy);
   const showStars = s.stars > 0 || engine.getPendingPrestigeStars() > 0;
@@ -384,8 +443,7 @@ function syncUi() {
   ui.stars.textContent = `${s.stars} ★`;
   ui.relicsBadge.hidden = !(engine.unseenRelics || engine.getPendingPrestigeStars() > 0);
 
-  // Stage header
-  ui.stageNum.textContent = `Niveau ${s.stage}`;
+  ui.stageNum.textContent = tour > 1 ? `Niv. ${s.stage} · T${tour}` : `Niveau ${s.stage}`;
   ui.biomeName.textContent = biome.name;
 
   ui.stageStatus.classList.remove('is-boss', 'is-delivery');
@@ -395,7 +453,7 @@ function syncUi() {
   } else if (s.farmingStage) {
     ui.stageStatus.textContent = 'Entraînement';
   } else if (engine.enemy && engine.enemy.isBoss) {
-    ui.stageStatus.textContent = 'Combat de Boss';
+    ui.stageStatus.textContent = engine.enemy.charging ? '⚡ Charge Boss !' : 'Combat de Boss';
     ui.stageStatus.classList.add('is-boss');
   } else {
     ui.stageStatus.textContent = 'En route';
@@ -403,7 +461,6 @@ function syncUi() {
 
   ui.retryBossBtn.hidden = !s.farmingStage;
 
-  // Route stepper
   const activeStep = engine.phase === 'approach_house' || engine.phase === 'delivering' ? 5 : s.encounterIndex;
   for (let i = 0; i < ui.routeNodes.length; i++) {
     const node = ui.routeNodes[i];
@@ -411,7 +468,7 @@ function syncUi() {
     node.classList.toggle('is-active', i === activeStep);
   }
 
-  // Hero HP & Micro stats
+  // Hero HP
   const hpPct = Math.max(0, Math.min(100, (s.hp / st.maxHp) * 100));
   ui.hpText.textContent = `${formatNum(Math.ceil(s.hp))} / ${formatNum(st.maxHp)} PV`;
   ui.hpFill.style.width = `${hpPct.toFixed(1)}%`;
@@ -419,13 +476,25 @@ function syncUi() {
   ui.hpBarWrap.setAttribute('aria-valuemax', String(st.maxHp));
   ui.hpBarWrap.setAttribute('aria-valuenow', String(Math.ceil(s.hp)));
 
+  // Fever Gauge
+  const feverPct = Math.max(0, Math.min(100, engine.fever));
+  ui.feverFill.style.width = `${feverPct.toFixed(1)}%`;
+  ui.feverFill.classList.toggle('is-active', engine.feverActive > 0);
+  ui.feverBarWrap.setAttribute('aria-valuenow', String(Math.round(feverPct)));
+  if (engine.feverActive > 0) {
+    ui.feverLabel.textContent = '✨ Féerie active !';
+    ui.feverText.textContent = `${Math.ceil(engine.feverActive)}s`;
+  } else {
+    ui.feverLabel.textContent = 'Féerie de Noël';
+    ui.feverText.textContent = `${Math.floor(feverPct)}%`;
+  }
+
   ui.statAtk.textContent = formatNum(st.atk);
   ui.statSpd.textContent = `${st.attackSpeed.toFixed(1)}/s`;
   ui.statCrit.textContent = `${Math.round(st.critChance * 100)}%`;
   ui.statDps.textContent = formatNum(st.totalDps);
   ui.logLine.textContent = engine.logMessage;
 
-  // Toast
   if (engine.toastTimer > 0 && engine.toastMessage) {
     ui.toast.hidden = false;
     ui.toast.textContent = engine.toastMessage;
@@ -484,7 +553,12 @@ function syncUi() {
     lvlEl.textContent = `Niv. ${lvl}`;
     descEl.textContent = def.desc(lvl);
     costEl.textContent = formatNum(cost);
-    const actionLabel = id === 'reindeer' && lvl === 0 ? 'Recruter' : qty > 1 ? `Améliorer +${qty}` : 'Améliorer';
+    const actionLabel =
+      (id === 'reindeer' || id === 'elf') && lvl === 0
+        ? 'Recruter'
+        : qty > 1
+          ? `Améliorer +${qty}`
+          : 'Améliorer';
     btn.querySelector('.buy-btn-action').textContent = actionLabel;
     btn.disabled = !canAfford;
     card.classList.toggle('is-affordable', canAfford);
