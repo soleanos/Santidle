@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-  <title>Santidle — RPG Idle de Noël</title>
-  <meta name="description" content="Santidle : le RPG idle de Noël sur mobile et navigateur ! Explorez 8 biomes enneigés, affrontez 19 ennemis et boss, recrutez Rodolphe, le Lutin et Barnabé l'Ours Polaire, et ouvrez des Coffres de Noël.">
+  <title>Santidle — RPG Idle de Noël (Édition Légende du Pôle Nord)</title>
+  <meta name="description" content="Santidle : le RPG idle de Noël façon Legend of Mushroom ! Explorez 14 mondes, affrontez 32 créatures et boss, secouez le Grand Sapin Magique, éveillez 3 classes du Père Noël et partagez votre carte officielle.">
   <meta name="theme-color" content="#0b162c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=4.1">
 </head>
 <body data-mode="standard">
   <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
@@ -65,11 +65,12 @@
                     width="44"
                     height="44"
                     class="hero-avatar-img"
+                    id="ui-hero-avatar"
                     fetchpriority="high"
                   >
                 </div>
                 <div class="hero-plate-meta">
-                  <h1 class="hero-game-title">Santidle</h1>
+                  <h1 class="hero-game-title" id="ui-hero-title">Santidle · Niv.1</h1>
                   <div class="cp-badge" aria-label="Puissance de combat">
                     <span class="cp-bolt" aria-hidden="true">⚡</span>
                     <strong id="ui-cp">120</strong>
@@ -83,6 +84,10 @@
                   <img src="./assets/candy.webp" alt="" width="16" height="22">
                   <strong id="ui-candy">0</strong>
                 </div>
+                <div class="res-pill res-pill--bells" title="Clochettes Magiques (pour secouer le Grand Sapin)">
+                  <span aria-hidden="true">🔔</span>
+                  <strong id="ui-bells">12</strong>
+                </div>
                 <div class="res-pill res-pill--gifts" title="Paquets livrés (pour ouvrir des Coffres)">
                   <img src="./assets/gift.webp" alt="" width="19" height="19">
                   <strong id="ui-gifts">0</strong>
@@ -95,6 +100,17 @@
 
               <!-- Floating Quick Action Buttons -->
               <div class="hud-quick-btns">
+                <button
+                  type="button"
+                  id="btn-share"
+                  class="hud-fab hud-fab--share"
+                  aria-label="Partager ma carte officielle Santidle"
+                  title="Carte Officielle & Partage"
+                >
+                  <span aria-hidden="true">📸</span>
+                  <span class="hud-fab-label">Carte</span>
+                </button>
+
                 <button
                   type="button"
                   id="btn-install-app"
@@ -286,13 +302,104 @@
           <span class="quest-text" id="ui-quest-text">Vaincre 3 ennemis</span>
           <span class="quest-prog-text" id="ui-quest-prog">0/3</span>
         </div>
-        <div class="quest-reward" id="ui-quest-reward">+35 🍬 +1 🎁</div>
+        <div class="quest-reward" id="ui-quest-reward">+35 🍬 +2 🔔</div>
       </button>
 
       <!-- Tabbed Content Body -->
       <div class="deck-body">
-        <!-- TAB 1: HÉROS -->
-        <div class="tab-panel is-active" id="panel-hero" role="tabpanel" aria-labelledby="tab-hero">
+        <!-- TAB 1: GRAND SAPIN MAGIQUE (LEGEND-OF-MUSHROOM GACHA + 6 GEAR SLOTS) -->
+        <div class="tab-panel is-active" id="panel-tree" role="tabpanel" aria-labelledby="tab-tree">
+          <!-- Hero XP Progress Strip -->
+          <div class="hero-xp-strip">
+            <div class="hero-xp-head">
+              <strong id="ui-tree-hero-lvl">🎅 Héros Niv. 1</strong>
+              <span id="ui-tree-hero-xp">0 / 26 XP</span>
+            </div>
+            <div class="hero-xp-track">
+              <div class="hero-xp-fill" id="ui-tree-xp-fill"></div>
+            </div>
+          </div>
+
+          <!-- Grand Sapin Magique Shrine -->
+          <div class="tree-shrine" id="ui-tree-shrine">
+            <div class="tree-visual-wrap">
+              <img src="./assets/magic_tree.webp" alt="Grand Sapin Magique" width="76" height="92" class="tree-shrine-img" id="ui-tree-img">
+              <span class="tree-lvl-badge" id="ui-tree-lvl">Sapin Niv. 1</span>
+            </div>
+
+            <div class="tree-shrine-body">
+              <div class="tree-shrine-head">
+                <h2 class="chest-title">Grand Sapin Magique</h2>
+                <span class="bells-stock-pill">🔔 <strong id="ui-tree-bells">12</strong></span>
+              </div>
+              <p class="chest-desc">Secouez le Sapin pour faire tomber de l'équipement jusqu'à <strong style="color:#5eead4">Divin Boréal</strong> !</p>
+
+              <div class="tree-rates-row" id="ui-tree-rates"></div>
+
+              <div class="tree-actions-row">
+                <button type="button" id="btn-pull-tree" class="rpg-3d-btn rpg-3d-btn--gold tree-pull-btn">
+                  <span class="btn-main-txt">🎄 Secouer</span>
+                  <span class="btn-cost-row">1 🔔</span>
+                </button>
+
+                <button type="button" id="btn-auto-tree" class="auto-pill tree-auto-btn" aria-pressed="false" title="Équipe automatiquement les objets plus forts et recycle le reste">
+                  <span class="auto-led" aria-hidden="true"></span>
+                  <span>Auto</span>
+                </button>
+
+                <button type="button" id="btn-upgrade-tree" class="rpg-3d-btn rpg-3d-btn--emerald tree-upg-btn">
+                  <span class="btn-main-txt" id="ui-tree-upg-label">Sapin +1</span>
+                  <span class="btn-cost-row">
+                    <img src="./assets/candy.webp" alt="" width="11" height="14">
+                    <span id="ui-tree-upg-cost">260</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tactile Loot Comparison Card (Pending Roll vs Equipped) -->
+          <div class="loot-compare-card" id="ui-loot-compare" hidden>
+            <div class="loot-compare-head">
+              <span class="loot-compare-title">✨ Nouvel objet tombé du Sapin !</span>
+              <span class="loot-cp-delta" id="ui-compare-delta">▲ +25 ⚡</span>
+            </div>
+            <div class="loot-compare-cols">
+              <div class="loot-col" id="ui-compare-old"></div>
+              <div class="loot-arrow" aria-hidden="true">➔</div>
+              <div class="loot-col loot-col--new" id="ui-compare-new"></div>
+            </div>
+            <div class="loot-compare-actions">
+              <button type="button" id="btn-equip-gear" class="rpg-3d-btn rpg-3d-btn--emerald">
+                ✨ Équiper
+              </button>
+              <button type="button" id="btn-recycle-gear" class="rpg-3d-btn rpg-3d-btn--blue">
+                ♻️ Recycler (+XP & 🍬)
+              </button>
+            </div>
+          </div>
+
+          <!-- 6 Pixel-Art Gear Slots -->
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h3 class="sub-block-title">Équipement du Père Noël (6 emplacements)</h3>
+              <span class="sub-block-pill" id="ui-tree-pulls-count">0 tirages</span>
+            </div>
+            <div class="gear-grid gear-grid--six" id="ui-gear-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: HÉROS (ÉVEIL DES 3 CLASSES + AMÉLIORATIONS) -->
+        <div class="tab-panel" id="panel-hero" role="tabpanel" aria-labelledby="tab-hero" hidden>
+          <!-- Santa Class Evolution Block -->
+          <div class="class-awaken-box">
+            <div class="sub-block-head">
+              <h3 class="sub-block-title">🌟 Éveil de Classe du Père Noël</h3>
+              <span class="sub-block-pill" id="ui-class-status">Débloqué au Niv. 5</span>
+            </div>
+            <div class="class-cards-grid" id="ui-class-grid"></div>
+          </div>
+
           <div class="panel-toolbar">
             <div class="hero-stats-pills">
               <span class="stat-chip">⚔️ <strong id="ui-stat-atk">11</strong></span>
@@ -311,7 +418,7 @@
           <div class="upgrade-list" id="hero-upgrades-list"></div>
         </div>
 
-        <!-- TAB 2: ÉQUIPE (COMPAGNONS) -->
+        <!-- TAB 3: ÉQUIPE (COMPAGNONS) -->
         <div class="tab-panel" id="panel-team" role="tabpanel" aria-labelledby="tab-team" hidden>
           <div class="panel-toolbar">
             <div class="hero-stats-pills">
@@ -329,8 +436,23 @@
           <div class="upgrade-list" id="team-upgrades-list"></div>
         </div>
 
-        <!-- TAB 3: HOTTE (COFFRES, ÉQUIPEMENT, RELIQUES & PRESTIGE) -->
+        <!-- TAB 4: HOTTE (RAID PINATA, COFFRES, PRESTIGE & 12 RELIQUES) -->
         <div class="tab-panel" id="panel-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
+          <!-- Pinata Raid Express Card -->
+          <div class="chest-banner raid-banner" id="ui-raid-banner">
+            <div class="chest-visual">
+              <img src="./assets/enemy_pinata.webp" alt="Roi Coffre-Pinata" width="54" height="54" class="chest-img" loading="lazy">
+            </div>
+            <div class="chest-copy">
+              <h2 class="chest-title">🎊 Raid : Roi Coffre-Pinata</h2>
+              <p class="chest-desc">18s de pluie de <strong>Sucres d'Orge 🍬</strong> et <strong>Clochettes 🔔</strong> à chaque coup !</p>
+            </div>
+            <button type="button" id="btn-start-raid" class="rpg-3d-btn rpg-3d-btn--gold chest-open-btn">
+              <span class="btn-main-txt" id="ui-raid-btn-txt">Lancer</span>
+              <span class="btn-cost-row" id="ui-raid-btn-sub">18s Rush</span>
+            </button>
+          </div>
+
           <!-- Interactive Gift Chest Box -->
           <div class="chest-banner" id="ui-chest-banner">
             <div class="chest-visual">
@@ -338,7 +460,7 @@
             </div>
             <div class="chest-copy">
               <h2 class="chest-title">Coffre de la Hotte</h2>
-              <p class="chest-desc" id="ui-chest-desc">Ouvrez un coffre pour forger de l'équipement jusqu'à <strong>Mythique</strong> !</p>
+              <p class="chest-desc" id="ui-chest-desc">Forge une pièce d'équipement + offre <strong>+3 🔔 Clochettes</strong> !</p>
               <p class="chest-pull-result" id="ui-chest-result" hidden></p>
             </div>
             <button type="button" id="btn-open-chest" class="rpg-3d-btn rpg-3d-btn--gold chest-open-btn" disabled>
@@ -350,18 +472,12 @@
             </button>
           </div>
 
-          <!-- 4 Gear Slots -->
-          <div class="sub-block">
-            <h3 class="sub-block-title">Équipement du Père Noël</h3>
-            <div class="gear-grid" id="ui-gear-grid"></div>
-          </div>
-
           <!-- Prestige Card -->
           <div class="prestige-card">
             <div class="prestige-copy">
               <h3 class="prestige-title">★ Nouvelle Nuit de Noël</h3>
               <p class="prestige-desc">
-                Dès le <strong>Niv. 5</strong>, relancez pour gagner des Étoiles (+25% ATK, PV & Sucres). Équipement, Coffres & Reliques conservés !
+                Dès le <strong>Niv. 5</strong>, relancez pour gagner des Étoiles (+25% ATK, PV & Sucres) + 5 🔔. Sapin, Classe & Équipement conservés !
               </p>
               <p class="prestige-meta" id="ui-prestige-info">Étoiles : <strong>0 ★</strong> (+0%)</p>
             </div>
@@ -370,19 +486,19 @@
             </button>
           </div>
 
-          <!-- 10 Relics -->
+          <!-- 12 Relics -->
           <div class="sub-block">
             <h3 class="sub-block-title">Reliques de Livraison</h3>
             <ul class="relics-list" id="ui-relics-list"></ul>
           </div>
         </div>
 
-        <!-- TAB 4: MONDES (8 BIOMES + BESTIAIRE 19 CRÉATURES) -->
+        <!-- TAB 5: MONDES (14 BIOMES + BESTIAIRE 32 CRÉATURES) -->
         <div class="tab-panel" id="panel-world" role="tabpanel" aria-labelledby="tab-world" hidden>
           <div class="sub-block">
             <div class="sub-block-head">
-              <h3 class="sub-block-title">Carte des 8 Mondes</h3>
-              <span class="sub-block-pill" id="ui-worlds-progress">1 / 8</span>
+              <h3 class="sub-block-title">Carte des 14 Mondes</h3>
+              <span class="sub-block-pill" id="ui-worlds-progress">1 / 14</span>
             </div>
             <div class="worlds-grid" id="ui-worlds-grid"></div>
           </div>
@@ -390,16 +506,22 @@
           <div class="sub-block">
             <div class="sub-block-head">
               <h3 class="sub-block-title">Bestiaire de Noël</h3>
-              <span class="sub-block-pill" id="ui-bestiary-progress">0 / 19</span>
+              <span class="sub-block-pill" id="ui-bestiary-progress">0 / 32</span>
             </div>
             <div class="bestiary-grid" id="ui-bestiary-grid"></div>
           </div>
         </div>
       </div>
 
-      <!-- Native Mobile Bottom Tab Navigation -->
+      <!-- Native Mobile Bottom Tab Navigation (5 RPG Tabs) -->
       <nav class="bottom-nav" role="tablist" aria-label="Menu du jeu">
-        <button type="button" class="nav-tab is-active" id="tab-hero" role="tab" aria-selected="true" aria-controls="panel-hero" data-tab="hero">
+        <button type="button" class="nav-tab is-active" id="tab-tree" role="tab" aria-selected="true" aria-controls="panel-tree" data-tab="tree">
+          <span class="nav-tab-icon" aria-hidden="true">🎄</span>
+          <span class="nav-tab-label">Sapin</span>
+          <span class="tab-dot" id="dot-tree" hidden></span>
+        </button>
+
+        <button type="button" class="nav-tab" id="tab-hero" role="tab" aria-selected="false" aria-controls="panel-hero" data-tab="hero">
           <span class="nav-tab-icon" aria-hidden="true">⚔️</span>
           <span class="nav-tab-label">Héros</span>
           <span class="tab-dot" id="dot-hero" hidden></span>
@@ -424,6 +546,37 @@
       </nav>
     </section>
   </div>
+
+  <!-- ======================================================================
+       NATIVE MODAL DIALOG: VIRAL COLLECTOR TRADING CARD (PNG / SHARE)
+       ====================================================================== -->
+  <dialog id="dialog-share" class="modal-dialog" closedby="any" aria-labelledby="share-title">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h2 id="share-title" class="modal-title">📸 Carte Officielle de la Tournée</h2>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fermer">✕</button>
+        </form>
+      </div>
+      <div class="modal-body">
+        <div class="share-canvas-wrap">
+          <canvas id="share-card-canvas" width="960" height="540" class="share-card-canvas"></canvas>
+        </div>
+        <div class="share-actions-row">
+          <button type="button" id="btn-download-card" class="rpg-3d-btn rpg-3d-btn--gold">
+            ⬇️ Télécharger PNG
+          </button>
+          <button type="button" id="btn-native-share" class="rpg-3d-btn rpg-3d-btn--emerald">
+            📤 Partager
+          </button>
+          <button type="button" id="btn-copy-score" class="rpg-3d-btn rpg-3d-btn--blue">
+            📋 Copier score
+          </button>
+        </div>
+        <p class="save-feedback" id="ui-share-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ======================================================================
        NATIVE MODAL DIALOG: INSTALLER L'APPLICATION SUR TÉLÉPHONE (PWA)
@@ -512,10 +665,10 @@
             <div><dt>Niveau record</dt><dd id="stat-best-stage">1</dd></div>
             <div><dt>Ennemis vaincus</dt><dd id="stat-kills">0</dd></div>
             <div><dt>Paquets livrés (total)</dt><dd id="stat-total-gifts">0</dd></div>
-            <div><dt>Coffres ouverts</dt><dd id="stat-chests">0</dd></div>
+            <div><dt>Tirages du Sapin</dt><dd id="stat-chests">0</dd></div>
             <div><dt>Boss brisés</dt><dd id="stat-breaks">0</dd></div>
             <div><dt>Traîneaux Dorés</dt><dd id="stat-sleighs">0</dd></div>
-            <div><dt>Bestiaire</dt><dd id="stat-bestiary">0 / 19</dd></div>
+            <div><dt>Bestiaire</dt><dd id="stat-bestiary">0 / 32</dd></div>
             <div><dt>Prestiges</dt><dd id="stat-prestiges">0</dd></div>
           </dl>
         </section>
@@ -542,6 +695,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=4.0"></script>
 </body>
 </html>

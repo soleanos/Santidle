@@ -1,9 +1,11 @@
 /* ==========================================================================
-   Santidle v3 — Mobile RPG Engine: 8 Biomes, 19 Enemies/Bosses,
-   Polar Bear Companion, Frost Shield, Gift Chests, Quests & Bestiary
+   Santidle v4 — Legend-of-North-Pole RPG Engine:
+   14 Biomes, Bosses with 30s Enrage Timer & Break Bars, Grand Sapin Magique,
+   6 Gear Slots, 3 Santa Class Evolutions, Pinata Raid & Offline Progress
    ========================================================================== */
 
 import {
+  BIOMES,
   ENEMY_TYPES,
   UPGRADES,
   SKILLS,
@@ -11,8 +13,20 @@ import {
   GEAR_SLOTS,
   RARITIES,
   CHEST_GIFT_COST,
+  TREE_MAX_LEVEL,
+  TREE_PULL_COST,
+  CLASS_UNLOCK_LEVEL,
+  SANTA_CLASSES,
+  RAID_COOLDOWN,
+  RAID_DURATION,
+  BOSS_TIME_LIMIT,
   GUIDED_QUESTS,
+  getTreeRarityWeights,
+  getTreeUpgradeCost,
+  getHeroXpRequired,
+  getClassRank,
   getBiomeForStage,
+  getTourNumber,
   formatNum,
 } from './data.js';
 
@@ -34,8 +48,21 @@ export class SantidleEngine {
     this.reindeerAttackTimer = 0;
     this.elfAttackTimer = 0;
     this.bearAttackTimer = 0;
+    this.archmageTimer = 2.4;
+    this.autoTreeTimer = 0.55;
     this.recoverTimer = 0;
     this.farmKillsSinceLoss = 0;
+
+    // Boss 30s Time Limit & Pinata Raid Express runtime
+    this.bossTimer = 0;
+    this.bossTimeMax = BOSS_TIME_LIMIT;
+    this.raidActive = false;
+    this.raidTimer = 0;
+    this.raidHits = 0;
+    this.raidCandyEarned = 0;
+    this.raidBellsEarned = 0;
+    this._preRaidEncounter = 0;
+    this._preRaidFarming = false;
 
     // Normalized arena coordinates (0..1)
     this.santaX = 0.30;
@@ -67,6 +94,7 @@ export class SantidleEngine {
     this.enemyLunge = 0;
     this.enemyHitFlash = 0;
     this.screenShake = 0;
+    this.treeShake = 0;
     this.deliverThrowsDone = 0;
 
     this.floatingTexts = [];
@@ -97,6 +125,7 @@ export class SantidleEngine {
       encounterIndex: 0, // 0..3 regular, 4 boss, 5 delivery
       farmingStage: false,
       candy: 0,
+      bellsCurrency: 12,
       giftsDelivered: 0,
       totalGiftsDelivered: 0,
       totalKills: 0,
@@ -108,6 +137,15 @@ export class SantidleEngine {
       stars: 0,
       prestiges: 0,
       hp: 100,
+      heroLevel: 1,
+      heroXp: 0,
+      heroClass: 'novice',
+      treeLevel: 1,
+      totalTreePulls: 0,
+      autoTree: false,
+      pendingGear: null,
+      raidCooldown: 0,
+      raidsCompleted: 0,
       upgrades: {
         cane: 1,
         coat: 1,
@@ -120,8 +158,10 @@ export class SantidleEngine {
       gear: {
         weapon: null,
         cloak: null,
-        bells: null,
         hat: null,
+        gloves: null,
+        boots: null,
+        bells: null,
       },
       skills: {
         giftRain: { cd: 0, active: 0 },
@@ -165,38 +205,91 @@ export class SantidleEngine {
     return 1 + this.state.stars * 0.25;
   }
 
-  recalcDerived(fillHp = false) {
+  getClassBonuses() {
+    const cls = this.state.heroClass || 'novice';
+    const rank = getClassRank(this.state.heroLevel || 1);
+    const rScale = 1 + (rank - 1) * 0.25;
+    const b = {
+      atkMult: 0,
+      doubleStrikeChance: 0,
+      breakMult: 0,
+      cdr: 0,
+      feverMult: 0,
+      companionMult: 0,
+      candyMult: 0,
+      armorFlat: 0,
+    };
+    if (cls === 'paladin') {
+      b.atkMult = 0.30 * rScale;
+      b.doubleStrikeChance = Math.min(0.35, 0.22 * rScale);
+      b.breakMult = 0.60 * rScale;
+    } else if (cls === 'archmage') {
+      b.cdr = Math.min(0.32, 0.20 * rScale);
+      b.feverMult = 0.35 * rScale;
+      b.atkMult = 0.14 * rScale;
+    } else if (cls === 'tamer') {
+      b.companionMult = 0.70 * rScale;
+      b.candyMult = 0.25 * rScale;
+      b.armorFlat = Math.min(0.18, 0.10 * rScale);
+    }
+    return b;
+  }
+
+  getSantaSpriteKey() {
+    const def = SANTA_CLASSES[this.state.heroClass] || SANTA_CLASSES.novice;
+    return def.sprite || 'santa';
+  }
+
+  getHeroTitle() {
+    const def = SANTA_CLASSES[this.state.heroClass] || SANTA_CLASSES.novice;
+    if (def.id === 'novice') return def.name;
+    const rank = getClassRank(this.state.heroLevel || 1);
+    const numerals = ['', 'I', 'II', 'III'];
+    return rank > 1 ? `${def.name} ${numerals[rank]}` : def.name;
+  }
+
+  _computeStatsForGear(gearMap) {
     const u = this.state.upgrades;
-    const g = this.state.gear;
+    const g = gearMap;
     const rb = this.getRelicBonuses();
+    const cb = this.getClassBonuses();
     const pm = this.getPrestigeMult();
+    const heroLvl = Math.max(1, this.state.heroLevel || 1);
+    const heroMult = 1 + (heroLvl - 1) * 0.035;
 
     const gearAtk = g.weapon ? g.weapon.bonus : 0;
     const gearHp = g.cloak ? g.cloak.bonus : 0;
+    const gearHat = g.hat ? g.hat.bonus : 0;
+    const gearGloves = g.gloves ? g.gloves.bonus : 0;
+    const gearBoots = g.boots ? g.boots.bonus : 0;
     const gearCandy = g.bells ? g.bells.bonus : 0;
-    const gearHat = g.hat ? g.hat.bonus : 0; // adds crit & fever charge
 
     const baseAtk = 11 + (u.cane - 1) * 5 + Math.floor(Math.pow(u.cane - 1, 1.32) * 1.95);
-    const atk = Math.round(baseAtk * (1 + rb.atkMult + gearAtk) * pm);
+    const atk = Math.round(baseAtk * (1 + rb.atkMult + cb.atkMult + gearAtk) * heroMult * pm);
 
     const baseHp = 100 + (u.coat - 1) * 38 + Math.floor(Math.pow(u.coat - 1, 1.3) * 11);
-    const maxHp = Math.round(baseHp * (1 + rb.hpMult + gearHp) * pm);
+    const maxHp = Math.round(baseHp * (1 + rb.hpMult + gearHp) * heroMult * pm);
 
     const regen = (2.8 + (u.coat - 1) * 2.2) * (1 + rb.hpMult + gearHp) * pm;
 
-    const baseAs = Math.min(3.5, 0.98 + (u.boots - 1) * 0.085);
+    const baseAs = Math.min(3.8, (0.98 + (u.boots - 1) * 0.085) * (1 + gearGloves * 0.32));
     const cocoaBoost = this.state.skills.hotCocoa.active > 0 ? 1.6 : 1.0;
     const turboBoost = this.state.skills.rudolphTurbo.active > 0 ? 1.55 : 1.0;
     const feverAsBoost = this.feverActive > 0 ? 1.65 : 1.0;
     const attackSpeed = baseAs * cocoaBoost * turboBoost * feverAsBoost;
 
     const critChance = Math.min(
-      0.88,
+      0.9,
       0.08 + (u.boots - 1) * 0.015 + rb.critFlat + gearHat * 0.22 + (this.feverActive > 0 ? 0.25 : 0)
     );
     const critMult = 2.15;
 
-    const compBonus = (1 + rb.companionMult) * pm * turboBoost * (this.feverActive > 0 ? 1.35 : 1.0);
+    const compBonus =
+      (1 + rb.companionMult + cb.companionMult + gearBoots * 0.65) *
+      pm *
+      turboBoost *
+      (this.feverActive > 0 ? 1.35 : 1.0);
+
     const reindeerDps =
       u.reindeer > 0
         ? Math.round((8 + u.reindeer * 6.5 + Math.pow(u.reindeer, 1.35) * 2.5) * compBonus)
@@ -209,7 +302,7 @@ export class SantidleEngine {
 
     const elfHeal =
       u.elf > 0
-        ? Math.round((3 + u.elf * 2.4) * (1 + rb.hpMult) * pm)
+        ? Math.round((3 + u.elf * 2.4) * (1 + rb.hpMult + cb.companionMult * 0.35) * pm)
         : 0;
 
     const bearDps =
@@ -217,13 +310,15 @@ export class SantidleEngine {
         ? Math.round((16 + u.polarBear * 12 + Math.pow(u.polarBear, 1.38) * 4.2) * compBonus)
         : 0;
 
-    // Polar Bear passive damage reduction (up to 35%) + Frost Shield skill (60%)
-    const bearArmor = u.polarBear > 0 ? Math.min(0.35, 0.08 + u.polarBear * 0.018) : 0;
+    const bearArmor = Math.min(
+      0.48,
+      (u.polarBear > 0 ? Math.min(0.35, 0.08 + u.polarBear * 0.018) : 0) + cb.armorFlat
+    );
     const shieldDR = this.state.skills.frostShield.active > 0 ? 0.6 : 0;
     const damageReduction = 1 - (1 - bearArmor) * (1 - shieldDR);
 
     const candyBonusMult =
-      (1 + u.reindeer * 0.12 + u.sack * 0.05 + rb.candyMult + gearCandy) *
+      (1 + u.reindeer * 0.12 + u.sack * 0.05 + rb.candyMult + cb.candyMult + gearCandy) *
       pm *
       (this.state.skills.rudolphTurbo.active > 0 ? 2.0 : 1.0) *
       (this.feverActive > 0 ? 2.0 : 1.0);
@@ -232,15 +327,22 @@ export class SantidleEngine {
     const sackClickBonus = 1 + u.sack * 0.18;
     const clickDamage = Math.max(5, Math.round(atk * (0.78 + rb.clickMult * 0.65) * sackClickBonus * comboBonus));
 
-    const expectedHit = atk * (1 - critChance + critChance * critMult);
-    const totalDps = Math.round(expectedHit * attackSpeed + reindeerDps + elfDps + bearDps);
+    const expectedHit = atk * (1 - critChance + critChance * critMult) * (1 + cb.doubleStrikeChance);
+    const archmageDps = this.state.heroClass === 'archmage' ? Math.round(atk * 0.55) : 0;
+    const totalDps = Math.round(expectedHit * attackSpeed + reindeerDps + elfDps + bearDps + archmageDps);
 
     const combatPower = Math.max(
       10,
-      Math.round(totalDps * 4.4 + maxHp * 0.65 + (reindeerDps + elfDps + bearDps) * 1.8 + this.state.stars * 180)
+      Math.round(
+        totalDps * 4.4 +
+          maxHp * 0.65 +
+          (reindeerDps + elfDps + bearDps) * 1.8 +
+          heroLvl * 28 +
+          this.state.stars * 180
+      )
     );
 
-    this.stats = {
+    return {
       atk,
       maxHp,
       regen,
@@ -257,15 +359,311 @@ export class SantidleEngine {
       clickDamage,
       totalDps,
       combatPower,
-      cdr: rb.cdr,
-      feverGainMult: 1 + rb.feverMult + u.sack * 0.08 + gearHat * 0.45,
+      cdr: Math.min(0.48, rb.cdr + cb.cdr),
+      doubleStrikeChance: cb.doubleStrikeChance,
+      breakMult: 1 + cb.breakMult,
+      feverGainMult: 1 + rb.feverMult + cb.feverMult + u.sack * 0.08 + gearHat * 0.45,
     };
+  }
+
+  recalcDerived(fillHp = false) {
+    this.stats = this._computeStatsForGear(this.state.gear);
 
     if (fillHp) {
-      this.state.hp = maxHp;
-    } else if (this.state.hp > maxHp) {
-      this.state.hp = maxHp;
+      this.state.hp = this.stats.maxHp;
+    } else if (this.state.hp > this.stats.maxHp) {
+      this.state.hp = this.stats.maxHp;
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     Hero XP & 3 Santa Class Evolutions (Legend of Mushroom style)
+     ------------------------------------------------------------------------ */
+
+  addHeroXp(amount) {
+    this.state.heroXp = (this.state.heroXp || 0) + amount;
+    let leveled = false;
+    while (this.state.heroXp >= getHeroXpRequired(this.state.heroLevel)) {
+      this.state.heroXp -= getHeroXpRequired(this.state.heroLevel);
+      this.state.heroLevel += 1;
+      leveled = true;
+    }
+    if (leveled) {
+      this.recalcDerived(false);
+      this.state.hp = this.stats.maxHp;
+      this.audio.playUpgrade();
+      this._spawnSparkleBurst(this.santaX, 0.56, '#ffd984', 22);
+      this._spawnImpactRing(this.santaX, 0.62, '#ffd984', 56);
+      if (this.state.heroLevel === CLASS_UNLOCK_LEVEL) {
+        this.showToast('🌟 HÉROS NIV. 5 ! Éveil des 3 Classes du Père Noël débloqué (onglet Héros) !');
+      } else {
+        this.showToast(`⬆️ Héros Niveau ${this.state.heroLevel} ! Stats augmentées !`);
+      }
+    }
+  }
+
+  selectHeroClass(classId) {
+    if (!SANTA_CLASSES[classId] || classId === 'novice') return false;
+    if ((this.state.heroLevel || 1) < CLASS_UNLOCK_LEVEL) return false;
+    if (this.state.heroClass === classId) return false;
+
+    this.state.heroClass = classId;
+    this.recalcDerived(false);
+    this.state.hp = Math.min(this.stats.maxHp, this.state.hp + Math.round(this.stats.maxHp * 0.25));
+    const cls = SANTA_CLASSES[classId];
+    this.audio.playClassAwaken();
+    this.screenShake = Math.max(this.screenShake, 0.35);
+    this._spawnImpactRing(this.santaX, 0.62, '#ffd984', 82);
+    this._spawnSparkleBurst(this.santaX, 0.56, '#ffd984', 34);
+    this.showToast(`${cls.badge} Classe éveillée : ${this.getHeroTitle()} !`);
+    this.logMessage = `Le Père Noël se métamorphose en ${this.getHeroTitle()} !`;
+    this.save();
+    return true;
+  }
+
+  /* ------------------------------------------------------------------------
+     Grand Sapin Magique (Gacha Shrine, 6 Gear Slots, Comparison & Upgrade)
+     ------------------------------------------------------------------------ */
+
+  canPullMagicTree() {
+    return (this.state.bellsCurrency || 0) >= TREE_PULL_COST;
+  }
+
+  _rollTreeItem() {
+    const slotKeys = Object.keys(GEAR_SLOTS);
+    const slotKey = slotKeys[Math.floor(Math.random() * slotKeys.length)];
+    const slotDef = GEAR_SLOTS[slotKey];
+
+    const weights = getTreeRarityWeights(this.state.treeLevel || 1);
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    let pick = Math.random() * totalW;
+    let rarityIdx = 0;
+    for (let i = 0; i < weights.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) {
+        rarityIdx = i;
+        break;
+      }
+    }
+    const rarity = RARITIES[Math.min(RARITIES.length - 1, rarityIdx)];
+
+    const effectiveStage = Math.max(this.state.stage, this.state.bestStage);
+    const itemLevel = Math.max(1, (this.state.heroLevel || 1) + Math.floor((effectiveStage - 1) * 0.85));
+    const nameIdx = Math.min(
+      slotDef.names.length - 1,
+      Math.floor((effectiveStage - 1) / 2) + (rarityIdx >= 4 ? 1 : 0)
+    );
+    const variance = 0.94 + Math.random() * 0.16;
+    const bonus = Number(((0.10 + itemLevel * 0.036 + effectiveStage * 0.032) * rarity.mult * variance).toFixed(2));
+
+    const item = {
+      slotKey,
+      name: slotDef.names[nameIdx],
+      level: itemLevel,
+      rarityIdx,
+      rarityId: rarity.id,
+      rarityLabel: rarity.label,
+      rarityColor: rarity.color,
+      rarityBg: rarity.bg,
+      bonus,
+      stage: effectiveStage,
+    };
+
+    const simulatedGear = { ...this.state.gear, [slotKey]: item };
+    const nextCp = this._computeStatsForGear(simulatedGear).combatPower;
+    item.cpDelta = nextCp - this.stats.combatPower;
+    return item;
+  }
+
+  _grantGearSalvage(item) {
+    const rarity = RARITIES[item.rarityIdx ?? 0] || RARITIES[0];
+    const stage = Math.max(1, this.state.stage);
+    const xpGain = Math.max(6, Math.round((7 + (item.level || 1) * 1.4) * rarity.mult));
+    const candyGain = Math.max(
+      12,
+      Math.round((16 + stage * 11) * Math.pow(1.22, stage - 1) * rarity.mult * 0.55)
+    );
+    this.state.candy += candyGain;
+    this.addHeroXp(xpGain);
+    return { xpGain, candyGain };
+  }
+
+  pullMagicTree(fromAuto = false) {
+    if (!this.canPullMagicTree()) return null;
+
+    // Never lose an unhandled pending item: recycle it before rolling a fresh one
+    if (this.state.pendingGear) {
+      this._grantGearSalvage(this.state.pendingGear);
+      this.state.pendingGear = null;
+    }
+
+    this.state.bellsCurrency -= TREE_PULL_COST;
+    this.state.totalTreePulls = (this.state.totalTreePulls || 0) + 1;
+    this.treeShake = 1.0;
+
+    const item = this._rollTreeItem();
+    this.audio.playTreePull(item.rarityIdx);
+    this._spawnSparkleBurst(this.santaX, 0.56, item.rarityColor, item.rarityIdx >= 3 ? 24 : 10);
+
+    if (fromAuto) {
+      const current = this.state.gear[item.slotKey];
+      if (!current || item.cpDelta > 0) {
+        if (current) this._grantGearSalvage(current);
+        this.state.gear[item.slotKey] = item;
+        this.recalcDerived(false);
+        const slotDef = GEAR_SLOTS[item.slotKey];
+        if (item.rarityIdx >= 2) {
+          this.showToast(`🎄 Auto-Sapin : ${slotDef.emoji} ${item.name} (${item.rarityLabel}) équipé !`);
+        }
+      } else {
+        this._grantGearSalvage(item);
+      }
+      this.save();
+      return item;
+    }
+
+    this.state.pendingGear = item;
+    this.save();
+    return item;
+  }
+
+  equipPendingGear() {
+    const item = this.state.pendingGear;
+    if (!item) return false;
+    const prev = this.state.gear[item.slotKey];
+    let salvage = { xpGain: 8, candyGain: 0 };
+    if (prev) {
+      salvage = this._grantGearSalvage(prev);
+    } else {
+      this.addHeroXp(8);
+    }
+    this.state.gear[item.slotKey] = item;
+    this.state.pendingGear = null;
+    this.recalcDerived(false);
+    this.audio.playUpgrade();
+    this._spawnImpactRing(this.santaX, 0.62, item.rarityColor, 52);
+    const slotDef = GEAR_SLOTS[item.slotKey];
+    this.showToast(
+      `✨ ${slotDef.emoji} ${item.name} (${item.rarityLabel}) équipé ! ${prev ? `+${salvage.xpGain} XP` : ''}`
+    );
+    this.save();
+    return true;
+  }
+
+  recyclePendingGear() {
+    const item = this.state.pendingGear;
+    if (!item) return false;
+    const { xpGain, candyGain } = this._grantGearSalvage(item);
+    this.state.pendingGear = null;
+    this.audio.playBell(920, 0.04, 0.14);
+    this.showToast(`♻️ Recyclé : +${xpGain} XP Héros & +${formatNum(candyGain)} 🍬`);
+    this.save();
+    return true;
+  }
+
+  getMagicTreeUpgradeCost() {
+    return getTreeUpgradeCost(this.state.treeLevel || 1);
+  }
+
+  canUpgradeMagicTree() {
+    const lvl = this.state.treeLevel || 1;
+    return lvl < TREE_MAX_LEVEL && this.state.candy >= getTreeUpgradeCost(lvl);
+  }
+
+  upgradeMagicTree() {
+    if (!this.canUpgradeMagicTree()) return false;
+    const cost = this.getMagicTreeUpgradeCost();
+    this.state.candy -= cost;
+    this.state.treeLevel = (this.state.treeLevel || 1) + 1;
+    this.treeShake = 1.0;
+    this.audio.playChestOpen(true);
+    this._spawnImpactRing(this.santaX, 0.62, '#34d399', 64);
+    this.showToast(`🎄 Grand Sapin Magique Niveau ${this.state.treeLevel} ! Chances d’objets rares augmentées !`);
+    this.save();
+    return true;
+  }
+
+  /* ------------------------------------------------------------------------
+     Raid Express : Roi Coffre-Pinata (18s Treasure Boss Rush!)
+     ------------------------------------------------------------------------ */
+
+  canStartPinataRaid() {
+    return !this.raidActive && (this.state.raidCooldown || 0) <= 0 && this.phase !== 'delivering';
+  }
+
+  startPinataRaid() {
+    if (!this.canStartPinataRaid()) return false;
+
+    this._preRaidEncounter = this.state.encounterIndex;
+    this._preRaidFarming = this.state.farmingStage;
+    this.raidActive = true;
+    this.raidTimer = RAID_DURATION;
+    this.raidHits = 0;
+    this.raidCandyEarned = 0;
+    this.raidBellsEarned = 0;
+    this.state.raidsCompleted = (this.state.raidsCompleted || 0) + 1;
+
+    const stage = Math.max(1, this.state.stage);
+    const def = ENEMY_TYPES.pinataRaidBoss;
+    this._recordDiscovery('pinataRaidBoss');
+
+    const maxHp = Math.round((45 * Math.pow(1.48, stage - 1) + stage * 28) * def.hpMult);
+    const candyPerHit = Math.max(3, Math.round((2.6 + stage * 1.4) * Math.pow(1.25, stage - 1)));
+
+    this.enemy = {
+      key: 'pinataRaidBoss',
+      name: def.name,
+      sprite: def.sprite,
+      maxHp,
+      hp: maxHp,
+      atk: 0,
+      candyReward: candyPerHit * 14,
+      candyPerHit,
+      scale: def.scale,
+      attackInterval: 99,
+      isBoss: true,
+      isRaid: true,
+      flying: false,
+      charging: false,
+      chargeProgress: 0,
+      chargeDuration: 99,
+      specialCooldown: 99,
+      breakMax: 100,
+      breakHp: 100,
+      stunTimer: 0,
+    };
+
+    this.phase = 'combat';
+    this.enemyX = 0.72;
+    this.bossBannerTimer = 1.6;
+    this.bossBannerName = '🎊 ROI COFFRE-PINATA !';
+    this.audio.playFeverStart();
+    this.showToast('🎊 RAID PINATA (18s) ! Tapez à fond : chaque coup fait pleuvoir 🍬 & 🔔 !');
+    this.logMessage = 'Raid Coffre-Pinata ! Frappez le coffre royal avant la fin du chrono !';
+    return true;
+  }
+
+  _endPinataRaid(killed = false) {
+    if (!this.raidActive) return;
+    this.raidActive = false;
+    this.raidTimer = 0;
+    this.state.raidCooldown = RAID_COOLDOWN;
+
+    const bonusBells = killed ? 5 : 2;
+    this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bonusBells;
+    this.raidBellsEarned += bonusBells;
+    this.addHeroXp(killed ? 28 : 14);
+
+    this.audio.playDeliveryFanfare();
+    this.showToast(
+      `🎊 Fin du Raid Pinata ! Butin : +${formatNum(this.raidCandyEarned)} 🍬 & +${this.raidBellsEarned} 🔔 !`
+    );
+
+    this.enemy = null;
+    this.state.encounterIndex = this._preRaidEncounter;
+    this.state.farmingStage = this._preRaidFarming;
+    this._startNextEncounter(false);
+    this.save();
   }
 
   getUpgradeCost(id, count = 1) {
@@ -370,16 +768,16 @@ export class SantidleEngine {
       const extra = idx - GUIDED_QUESTS.length;
       const kind = extra % 3;
       const tier = Math.floor(extra / 3) + 1;
-      const baseCandy = Math.round(1200 * Math.pow(1.45, Math.min(25, extra)));
+      const baseCandy = Math.round(1800 * Math.pow(1.45, Math.min(25, extra)));
       if (kind === 0) {
-        const target = 45 + tier * 25;
-        q = { id: `end_${idx}`, text: `Vaincre ${target} ennemis`, metric: 'totalKills', target, rewardCandy: baseCandy, rewardGifts: 4 };
+        const target = 60 + tier * 30;
+        q = { id: `end_${idx}`, text: `Vaincre ${target} ennemis`, metric: 'totalKills', target, rewardCandy: baseCandy, rewardGifts: 4, rewardBells: 6 };
       } else if (kind === 1) {
-        const target = 8 + tier * 2;
-        q = { id: `end_${idx}`, text: `Atteindre le Niveau ${target}`, metric: 'bestStage', target, rewardCandy: Math.round(baseCandy * 1.3), rewardGifts: 6 };
+        const target = 14 + tier * 2;
+        q = { id: `end_${idx}`, text: `Atteindre le Niveau ${target}`, metric: 'bestStage', target, rewardCandy: Math.round(baseCandy * 1.3), rewardGifts: 6, rewardBells: 8 };
       } else {
-        const target = 5 + tier * 3;
-        q = { id: `end_${idx}`, text: `Ouvrir ${target} Coffres de Noël`, metric: 'chestsOpened', target, rewardCandy: Math.round(baseCandy * 1.15), rewardGifts: 5 };
+        const target = 25 + tier * 15;
+        q = { id: `end_${idx}`, text: `Secouer le Sapin ${target} fois`, metric: 'totalTreePulls', target, rewardCandy: Math.round(baseCandy * 1.15), rewardGifts: 5, rewardBells: 7 };
       }
     }
 
@@ -393,6 +791,7 @@ export class SantidleEngine {
 
     return {
       number: idx + 1,
+      rewardBells: 2,
       ...q,
       current: Math.min(current, q.target),
       completed: current >= q.target,
@@ -404,22 +803,24 @@ export class SantidleEngine {
     if (!q.completed) return false;
 
     const candyGain = Math.round(q.rewardCandy * Math.max(1, this.getPrestigeMult()));
+    const bellsGain = q.rewardBells || 2;
     this.state.candy += candyGain;
     this.state.giftsDelivered += q.rewardGifts;
     this.state.totalGiftsDelivered += q.rewardGifts;
+    this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bellsGain;
     this.state.questIndex = (this.state.questIndex || 0) + 1;
 
     this.audio.playQuestClaim();
     this._spawnSparkleBurst(this.santaX, 0.56, '#ffd984', 20);
     this._spawnImpactRing(this.santaX, 0.62, '#34d399', 54);
-    this._spawnFloatingText(this.santaX, 0.36, `+${formatNum(candyGain)} 🍬`, '#ffd984', true);
-    this.showToast(`🎯 Mission #${q.number} validée ! +${formatNum(candyGain)} 🍬 & +${q.rewardGifts} 🎁`);
+    this._spawnFloatingText(this.santaX, 0.36, `+${formatNum(candyGain)} 🍬 +${bellsGain} 🔔`, '#ffd984', true);
+    this.showToast(`🎯 Mission #${q.number} validée ! +${formatNum(candyGain)} 🍬, +${q.rewardGifts} 🎁 & +${bellsGain} 🔔`);
     this.save();
     return true;
   }
 
   /* ------------------------------------------------------------------------
-     Gift Chests (Active Loot Loop spending Delivered Gifts!)
+     Gift Chests (Active Loot Loop spending Delivered Gifts -> Gear + Bells!)
      ------------------------------------------------------------------------ */
 
   canOpenGiftChest() {
@@ -431,59 +832,38 @@ export class SantidleEngine {
 
     this.state.giftsDelivered -= CHEST_GIFT_COST;
     this.state.chestsOpened = (this.state.chestsOpened || 0) + 1;
+    const bonusBells = 3;
+    this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bonusBells;
 
-    const slotKeys = Object.keys(GEAR_SLOTS);
-    const slotKey = slotKeys[Math.floor(Math.random() * slotKeys.length)];
+    const item = this._rollTreeItem();
+    const slotKey = item.slotKey;
     const slotDef = GEAR_SLOTS[slotKey];
-
-    const effectiveStage = Math.max(this.state.stage, this.state.bestStage);
-    const luckBoost = Math.min(0.55, (effectiveStage - 1) * 0.055 + (this.state.upgrades.sack || 0) * 0.02);
-    const roll = Math.random() + luckBoost;
-
-    let rarity = RARITIES[0];
-    if (roll > 1.36) rarity = RARITIES[4]; // Mythic!
-    else if (roll > 1.1) rarity = RARITIES[3]; // Legendary
-    else if (roll > 0.78) rarity = RARITIES[2]; // Epic
-    else if (roll > 0.42) rarity = RARITIES[1]; // Rare
-
-    const nameIdx = Math.min(slotDef.names.length - 1, Math.floor((effectiveStage - 1) / 2) + (rarity.id === 'mythic' ? 1 : 0));
-    const itemName = slotDef.names[Math.min(slotDef.names.length - 1, nameIdx)];
-    const variance = 0.94 + Math.random() * 0.16;
-    const bonus = Number(((0.11 + effectiveStage * 0.048) * rarity.mult * variance).toFixed(2));
-
-    const item = {
-      name: itemName,
-      rarityId: rarity.id,
-      rarityLabel: rarity.label,
-      rarityColor: rarity.color,
-      bonus,
-      stage: effectiveStage,
-    };
 
     const current = this.state.gear[slotKey];
     let upgraded = false;
     let salvageCandy = 0;
 
-    if (!current || bonus > current.bonus) {
+    if (!current || item.cpDelta > 0) {
+      if (current) this._grantGearSalvage(current);
+      else this.addHeroXp(10);
       this.state.gear[slotKey] = item;
       upgraded = true;
       this.recalcDerived(false);
     } else {
-      // Convert weaker duplicate into juicy Candy Cane salvage!
-      salvageCandy = Math.round((28 + effectiveStage * 18) * Math.pow(1.24, effectiveStage - 1) * rarity.mult * this.stats.candyBonusMult);
-      this.state.candy += salvageCandy;
+      const sal = this._grantGearSalvage(item);
+      salvageCandy = sal.candyGain;
     }
 
-    const isHigh = rarity.id === 'epic' || rarity.id === 'legendary' || rarity.id === 'mythic';
+    const isHigh = item.rarityIdx >= 2;
     this.audio.playChestOpen(isHigh);
-    this._spawnSparkleBurst(this.santaX, 0.56, rarity.color, isHigh ? 28 : 14);
-    this._spawnImpactRing(this.santaX, 0.62, rarity.color, isHigh ? 68 : 42);
+    this._spawnSparkleBurst(this.santaX, 0.56, item.rarityColor, isHigh ? 28 : 14);
+    this._spawnImpactRing(this.santaX, 0.62, item.rarityColor, isHigh ? 68 : 42);
 
-    const pct = Math.round(bonus * 100);
+    const pct = Math.round(item.bonus * 100);
     if (upgraded) {
-      this.showToast(`✨ Coffre ${rarity.label} : ${slotDef.emoji} ${itemName} (+${pct}% ${slotDef.statLabel}) équipé !`);
+      this.showToast(`✨ Coffre ${item.rarityLabel} : ${slotDef.emoji} ${item.name} (+${pct}%) & +${bonusBells} 🔔 !`);
     } else {
-      this.showToast(`🎁 Coffre recyclé (${rarity.label}) : +${formatNum(salvageCandy)} Sucres d'Orge !`);
+      this.showToast(`🎁 Coffre recyclé : +${formatNum(salvageCandy)} 🍬 & +${bonusBells} 🔔 Clochettes !`);
     }
 
     this.lastChestResult = {
@@ -492,6 +872,7 @@ export class SantidleEngine {
       slotKey,
       slotDef,
       salvageCandy,
+      bonusBells,
       ts: Date.now(),
     };
     this.save();
@@ -595,10 +976,12 @@ export class SantidleEngine {
     const stage = this.state.stage;
     const candyJackpot = Math.round((45 + stage * 25) * Math.pow(1.27, stage - 1) * this.stats.candyBonusMult);
     const bonusGifts = Math.max(2, Math.min(6, Math.ceil(stage / 2) + 1));
+    const bonusBells = 4;
 
     this.state.candy += candyJackpot;
     this.state.giftsDelivered += bonusGifts;
     this.state.totalGiftsDelivered += bonusGifts;
+    this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bonusBells;
     this.state.sleighsCaught += 1;
 
     for (const sk of Object.values(this.state.skills)) {
@@ -610,8 +993,8 @@ export class SantidleEngine {
     this.screenShake = Math.max(this.screenShake, 0.32);
     this._spawnImpactRing(sl.x, sl.y, '#ffd984', 68);
     this._spawnSparkleBurst(sl.x, sl.y, '#ffd984', 32);
-    this._spawnFloatingText(sl.x, sl.y, `+${formatNum(candyJackpot)} 🍬`, '#ffd984', true);
-    this.showToast(`🛷 Traîneau Doré ! +${formatNum(candyJackpot)} 🍬, +${bonusGifts} 🎁 & Sorts prêts !`);
+    this._spawnFloatingText(sl.x, sl.y, `+${formatNum(candyJackpot)} 🍬 +${bonusBells} 🔔`, '#ffd984', true);
+    this.showToast(`🛷 Traîneau Doré ! +${formatNum(candyJackpot)} 🍬, +${bonusGifts} 🎁, +${bonusBells} 🔔 & Sorts prêts !`);
     this.logMessage = 'Jackpot du Traîneau Doré ! Tous vos pouvoirs sont rechargés !';
     this.goldenSleigh = null;
     this.sleighCooldown = 34 + Math.random() * 18;
@@ -665,7 +1048,7 @@ export class SantidleEngine {
   }
 
   challengeBossNow() {
-    if (!this.state.farmingStage) return;
+    if (!this.state.farmingStage || this.raidActive) return;
     this.state.farmingStage = false;
     this.state.encounterIndex = 4;
     this.state.hp = this.stats.maxHp;
@@ -676,7 +1059,7 @@ export class SantidleEngine {
   }
 
   /* ------------------------------------------------------------------------
-     Encounter, Boss Mechanics, Gear Drops & Stage Lifecycle
+     Encounter, Challenging Boss Scaling (30s Enrage), Gear Drops & Lifecycle
      ------------------------------------------------------------------------ */
 
   _recordDiscovery(enemyKey) {
@@ -690,6 +1073,7 @@ export class SantidleEngine {
 
   _spawnEnemyForCurrentStep() {
     const stage = this.state.stage;
+    const tour = getTourNumber(stage);
     const biome = getBiomeForStage(stage);
     const isBoss = this.state.encounterIndex === 4 && !this.state.farmingStage;
 
@@ -699,12 +1083,14 @@ export class SantidleEngine {
     const def = ENEMY_TYPES[enemyKey];
     this._recordDiscovery(enemyKey);
 
-    const stageHpScale = 24 * Math.pow(1.42, stage - 1) + (stage - 1) * 14;
-    const stageAtkScale = 4.0 * Math.pow(1.29, stage - 1) + (stage - 1) * 1.65;
-    const stageCandyScale = (7.8 + (stage - 1) * 3.8) * Math.pow(1.29, stage - 1);
+    // Tuned difficulty curve: real challenge requiring Magic Tree gear, companions, skills & breaks!
+    const tourMult = 1 + (tour - 1) * 0.65;
+    const stageHpScale = (28 * Math.pow(1.48, stage - 1) + (stage - 1) * 18) * tourMult;
+    const stageAtkScale = (4.8 * Math.pow(1.34, stage - 1) + (stage - 1) * 1.95) * (1 + (tour - 1) * 0.45);
+    const stageCandyScale = (8.2 + (stage - 1) * 4.0) * Math.pow(1.30, stage - 1);
 
     const maxHp = Math.round(stageHpScale * def.hpMult);
-    const atk = Math.max(2, Math.round(stageAtkScale * def.atkMult));
+    const atk = Math.max(3, Math.round(stageAtkScale * def.atkMult));
     const candyReward = Math.max(4, Math.round(stageCandyScale * def.candyMult));
 
     this.enemy = {
@@ -719,19 +1105,24 @@ export class SantidleEngine {
       attackInterval: def.attackInterval,
       specialName: def.specialName || 'Coup Puissant',
       isBoss: Boolean(def.isBoss),
+      isRaid: false,
       flying: Boolean(def.flying),
-      specialCooldown: 5.5,
+      specialCooldown: Math.max(3.6, 5.2 - Math.min(1.4, stage * 0.08)),
       charging: false,
       chargeProgress: 0,
-      chargeDuration: 2.8,
-      breakMax: Math.max(18, Math.round(maxHp * 0.2)),
-      breakHp: Math.max(18, Math.round(maxHp * 0.2)),
+      chargeDuration: Math.max(2.1, 2.75 - Math.min(0.55, stage * 0.03)),
+      breakMax: Math.max(22, Math.round(maxHp * 0.22)),
+      breakHp: Math.max(22, Math.round(maxHp * 0.22)),
       stunTimer: 0,
     };
 
     if (this.enemy.isBoss) {
       this.bossBannerTimer = 2.0;
       this.bossBannerName = this.enemy.name;
+      this.bossTimeMax = BOSS_TIME_LIMIT;
+      this.bossTimer = BOSS_TIME_LIMIT;
+    } else {
+      this.bossTimer = 0;
     }
 
     this.enemyX = 1.08;
@@ -742,6 +1133,7 @@ export class SantidleEngine {
   _startNextEncounter(instant = false) {
     if (this.state.encounterIndex >= 5) {
       this.enemy = null;
+      this.bossTimer = 0;
       this.houseX = 1.15;
       this.phase = 'approach_house';
       this.phaseTimer = 0;
@@ -751,58 +1143,68 @@ export class SantidleEngine {
     }
 
     this.enemy = null;
+    this.bossTimer = 0;
     this.phase = 'travel';
     this.phaseTimer = instant ? 0.45 : 0.92;
   }
 
   _rollBossGearDrop(stage) {
-    const slotKeys = Object.keys(GEAR_SLOTS);
-    const slotKey = slotKeys[(stage - 1) % slotKeys.length];
+    const item = this._rollTreeItem();
+    const slotKey = item.slotKey;
     const slotDef = GEAR_SLOTS[slotKey];
-
-    const roll = Math.random() + Math.min(0.5, (stage - 1) * 0.05);
-    let rarity = RARITIES[0];
-    if (roll > 1.38) rarity = RARITIES[4];
-    else if (roll > 1.12) rarity = RARITIES[3];
-    else if (roll > 0.82) rarity = RARITIES[2];
-    else if (roll > 0.46) rarity = RARITIES[1];
-
-    const nameIdx = Math.min(slotDef.names.length - 1, Math.floor((stage - 1) / 2));
-    const itemName = slotDef.names[nameIdx];
-    const bonus = Number(((0.11 + stage * 0.048) * rarity.mult).toFixed(2));
-
     const current = this.state.gear[slotKey];
-    if (!current || bonus > current.bonus) {
-      this.state.gear[slotKey] = {
-        name: itemName,
-        rarityId: rarity.id,
-        rarityLabel: rarity.label,
-        rarityColor: rarity.color,
-        bonus,
-        stage,
-      };
+    if (!current || item.cpDelta > 0) {
+      if (current) this._grantGearSalvage(current);
+      this.state.gear[slotKey] = item;
       this.unseenRelics = true;
       this.recalcDerived(false);
-      const pct = Math.round(bonus * 100);
-      this.showToast(`🎁 Butin ${rarity.label} : ${slotDef.emoji} ${itemName} (+${pct}% ${slotDef.statLabel})`);
+      const pct = Math.round(item.bonus * 100);
+      this.showToast(`🎁 Butin Boss (${item.rarityLabel}) : ${slotDef.emoji} ${item.name} (+${pct}% ${slotDef.statLabel})`);
+    } else {
+      this._grantGearSalvage(item);
     }
   }
 
   _onEnemyDefeated() {
     if (!this.enemy) return;
     const defeated = this.enemy;
-    const earnedCandy = Math.round(defeated.candyReward * this.stats.candyBonusMult);
 
+    if (defeated.isRaid) {
+      const bonusCandy = Math.round(defeated.candyReward * this.stats.candyBonusMult);
+      this.state.candy += bonusCandy;
+      this.raidCandyEarned += bonusCandy;
+      this._spawnImpactRing(this.enemyX, 0.62, '#ffd984', 82);
+      this._spawnSparkleBurst(this.enemyX, 0.58, '#ffd984', 36);
+      this._endPinataRaid(true);
+      return;
+    }
+
+    const earnedCandy = Math.round(defeated.candyReward * this.stats.candyBonusMult);
     this.state.candy += earnedCandy;
     this.state.totalKills += 1;
+
+    // Clochettes Magiques drops for the Grand Sapin Magique!
+    let bellsDrop = 0;
+    if (defeated.isBoss) {
+      bellsDrop = 3;
+      this.addHeroXp(18 + this.state.stage * 2);
+    } else if (Math.random() < 0.58) {
+      bellsDrop = 1;
+      this.addHeroXp(3);
+    }
+    if (bellsDrop > 0) {
+      this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bellsDrop;
+    }
 
     this._addFever(defeated.isBoss ? 28 : 11);
     this._spawnImpactRing(this.enemyX, 0.64, defeated.isBoss ? '#ffd984' : '#ffffff', defeated.isBoss ? 64 : 38);
     this._spawnSparkleBurst(this.enemyX, 0.62, '#ffffff', defeated.isBoss ? 28 : 14);
     this._spawnSparkleBurst(this.enemyX, 0.58, '#ffd984', defeated.isBoss ? 22 : 10);
-    this._spawnFloatingText(this.enemyX, 0.44, `+${formatNum(earnedCandy)} 🍬`, '#ffd984', defeated.isBoss);
+    const bellTag = bellsDrop > 0 ? ` +${bellsDrop} 🔔` : '';
+    this._spawnFloatingText(this.enemyX, 0.44, `+${formatNum(earnedCandy)} 🍬${bellTag}`, '#ffd984', defeated.isBoss);
 
     if (defeated.isBoss) {
+      this.bossTimer = 0;
       this.logMessage = `${defeated.name} est vaincu ! Direction la cheminée !`;
       this.audio.playSkill();
       this._rollBossGearDrop(this.state.stage);
@@ -814,7 +1216,7 @@ export class SantidleEngine {
 
     if (this.state.farmingStage) {
       this.farmKillsSinceLoss += 1;
-      if (this.farmKillsSinceLoss >= 3) {
+      if (this.farmKillsSinceLoss >= 4) {
         this.farmKillsSinceLoss = 0;
         this.state.farmingStage = false;
         this.state.encounterIndex = 4;
@@ -829,25 +1231,35 @@ export class SantidleEngine {
     this._startNextEncounter(false);
   }
 
-  _onSantaDefeated() {
+  _onSantaDefeated(reason = 'hp') {
     this.phase = 'recovering';
-    this.recoverTimer = 1.3;
+    this.recoverTimer = 1.35;
     this.enemy = null;
+    this.bossTimer = 0;
     this.state.farmingStage = true;
     this.farmKillsSinceLoss = 0;
     this.state.encounterIndex = 0;
-    this._spawnFloatingText(this.santaX, 0.46, 'Pause Chocolat !', '#8bd4f4', true);
-    this.logMessage = 'Le Boss est coriace ! Le Père Noël reprend des forces et farm des Sucres.';
+    if (reason === 'timeout') {
+      this._spawnFloatingText(this.santaX, 0.44, '⏱️ Temps écoulé !', '#fbbf24', true);
+      this.showToast('⏱️ Temps écoulé face au Boss ! Secouez le Sapin Magique ou améliorez vos stats !');
+      this.logMessage = 'Le Boss a tenu 30s ! Améliorez votre équipement au Sapin Magique puis cliquez Défier le Boss.';
+    } else {
+      this._spawnFloatingText(this.santaX, 0.46, 'Pause Chocolat !', '#8bd4f4', true);
+      this.logMessage = 'Le Boss est redoutable ! Le Père Noël reprend des forces et farm des Sucres & Clochettes.';
+    }
   }
 
   _completeStageDelivery() {
     const stage = this.state.stage;
     const giftsThisStage = Math.max(2, Math.round(1.5 + stage * 0.9));
     const bonusCandy = Math.round((22 + stage * 14) * Math.pow(1.26, stage - 1) * this.stats.candyBonusMult);
+    const bonusBells = 2;
 
     this.state.giftsDelivered += giftsThisStage;
     this.state.totalGiftsDelivered += giftsThisStage;
     this.state.candy += bonusCandy;
+    this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bonusBells;
+    this.addHeroXp(12 + stage * 2);
     this.state.stage += 1;
     if (this.state.stage > this.state.bestStage) {
       this.state.bestStage = this.state.stage;
@@ -859,7 +1271,7 @@ export class SantidleEngine {
     this.audio.playDeliveryFanfare();
     this._checkRelics();
 
-    this.showToast(`🎁 Niveau ${stage} livré ! +${giftsThisStage} 🎁 & +${formatNum(bonusCandy)} 🍬`);
+    this.showToast(`🎁 Niveau ${stage} livré ! +${giftsThisStage} 🎁, +${bonusBells} 🔔 & +${formatNum(bonusCandy)} 🍬`);
     this.logMessage = `En route vers le Niveau ${this.state.stage} — ${getBiomeForStage(this.state.stage).name} !`;
     this.save();
 
@@ -892,12 +1304,13 @@ export class SantidleEngine {
 
   doPrestige() {
     const gain = this.getPendingPrestigeStars();
-    if (gain <= 0) return false;
+    if (gain <= 0 || this.raidActive) return false;
 
     const keep = {
       stars: this.state.stars + gain,
       prestiges: this.state.prestiges + 1,
       bestStage: this.state.bestStage,
+      bellsCurrency: (this.state.bellsCurrency || 0) + 5,
       giftsDelivered: this.state.giftsDelivered,
       totalGiftsDelivered: this.state.totalGiftsDelivered,
       totalKills: this.state.totalKills,
@@ -906,6 +1319,14 @@ export class SantidleEngine {
       chestsOpened: this.state.chestsOpened,
       skillsUsed: this.state.skillsUsed,
       questIndex: this.state.questIndex,
+      heroLevel: this.state.heroLevel,
+      heroXp: this.state.heroXp,
+      heroClass: this.state.heroClass,
+      treeLevel: this.state.treeLevel,
+      totalTreePulls: this.state.totalTreePulls,
+      autoTree: this.state.autoTree,
+      pendingGear: this.state.pendingGear,
+      raidsCompleted: this.state.raidsCompleted,
       unlockedRelics: [...this.state.unlockedRelics],
       discoveredEnemies: [...(this.state.discoveredEnemies || [])],
       gear: { ...this.state.gear },
@@ -920,7 +1341,7 @@ export class SantidleEngine {
     this.recalcDerived(true);
     this._startNextEncounter(true);
     this.audio.playDeliveryFanfare();
-    this.showToast(`★ Nouvelle Nuit ! +${gain} Étoiles de Magie (Équipement & Coffres conservés !)`);
+    this.showToast(`★ Nouvelle Nuit ! +${gain} ★ & +5 🔔 (Sapin, Classe & Équipement conservés !)`);
     this.logMessage = `Magie de Noël : +${Math.round(this.state.stars * 25)}% !`;
     this.save();
     return true;
@@ -938,6 +1359,23 @@ export class SantidleEngine {
 
     if (this.bossBannerTimer > 0) {
       this.bossBannerTimer = Math.max(0, this.bossBannerTimer - step);
+    }
+
+    if (this.treeShake > 0) {
+      this.treeShake = Math.max(0, this.treeShake - step * 3.2);
+    }
+
+    if ((this.state.raidCooldown || 0) > 0 && !this.raidActive) {
+      this.state.raidCooldown = Math.max(0, this.state.raidCooldown - step);
+    }
+
+    // Auto-Sapin Gacha Loop (Legend-of-Mushroom style!)
+    if (this.state.autoTree && !this.state.pendingGear && this.canPullMagicTree()) {
+      this.autoTreeTimer -= step;
+      if (this.autoTreeTimer <= 0) {
+        this.autoTreeTimer = 0.65;
+        this.pullMagicTree(true);
+      }
     }
 
     if (this.combo > 0) {
@@ -1052,16 +1490,42 @@ export class SantidleEngine {
         this.scrollOffset += 125 * speedFactor * step;
         this.enemyX = Math.max(0.70, this.enemyX - 0.88 * speedFactor * step);
       } else {
+        // Raid countdown OR 30s Boss Enrage Countdown!
+        if (this.raidActive) {
+          this.raidTimer -= step;
+          if (this.raidTimer <= 0) {
+            this._endPinataRaid(false);
+            return;
+          }
+        } else if (this.enemy.isBoss && this.bossTimer > 0) {
+          this.bossTimer -= step;
+          if (this.bossTimer <= 0) {
+            this._onSantaDefeated('timeout');
+            return;
+          }
+        }
+
         this.santaAttackTimer -= step;
         if (this.santaAttackTimer <= 0) {
           this.santaAttackTimer = 1 / this.stats.attackSpeed;
           this._santaStrike();
         }
 
+        // Archmage Boreal Class Passive: Celestial Meteor Star every 3.4s!
+        if (this.state.heroClass === 'archmage' && this.enemy && this.enemy.hp > 0) {
+          this.archmageTimer -= step;
+          if (this.archmageTimer <= 0) {
+            this.archmageTimer = 3.4 / (this.feverActive > 0 ? 1.35 : 1);
+            this._archmageMeteor();
+          }
+        }
+
+        const tamerHaste = this.state.heroClass === 'tamer' ? 1.22 : 1.0;
+
         if (this.state.upgrades.reindeer > 0 && this.enemy && this.enemy.hp > 0) {
           this.reindeerAttackTimer -= step;
           if (this.reindeerAttackTimer <= 0) {
-            this.reindeerAttackTimer = 1.12 / (this.state.skills.rudolphTurbo.active > 0 ? 1.45 : 1);
+            this.reindeerAttackTimer = 1.12 / ((this.state.skills.rudolphTurbo.active > 0 ? 1.45 : 1) * tamerHaste);
             this._reindeerStrike();
           }
         }
@@ -1069,7 +1533,7 @@ export class SantidleEngine {
         if (this.state.upgrades.elf > 0 && this.enemy && this.enemy.hp > 0) {
           this.elfAttackTimer -= step;
           if (this.elfAttackTimer <= 0) {
-            this.elfAttackTimer = 1.25 / (this.feverActive > 0 ? 1.3 : 1);
+            this.elfAttackTimer = 1.25 / ((this.feverActive > 0 ? 1.3 : 1) * tamerHaste);
             this._elfStrike();
           }
         }
@@ -1077,12 +1541,12 @@ export class SantidleEngine {
         if (this.state.upgrades.polarBear > 0 && this.enemy && this.enemy.hp > 0) {
           this.bearAttackTimer -= step;
           if (this.bearAttackTimer <= 0) {
-            this.bearAttackTimer = 1.65 / (this.feverActive > 0 ? 1.25 : 1);
+            this.bearAttackTimer = 1.65 / ((this.feverActive > 0 ? 1.25 : 1) * tamerHaste);
             this._bearStrike();
           }
         }
 
-        if (this.enemy && this.enemy.hp > 0) {
+        if (this.enemy && this.enemy.hp > 0 && !this.enemy.isRaid) {
           if (this.enemy.stunTimer > 0) {
             this.enemy.stunTimer = Math.max(0, this.enemy.stunTimer - step);
           } else if (this.enemy.isBoss && this.enemy.charging) {
@@ -1145,7 +1609,7 @@ export class SantidleEngine {
       }
     } else if (this.phase === 'recovering') {
       this.recoverTimer -= step;
-      this.state.hp = Math.min(this.stats.maxHp, this.state.hp + (this.stats.maxHp / 1.3) * step);
+      this.state.hp = Math.min(this.stats.maxHp, this.state.hp + (this.stats.maxHp / 1.35) * step);
       if (this.recoverTimer <= 0) {
         this.state.hp = this.stats.maxHp;
         this._startNextEncounter(false);
@@ -1184,6 +1648,33 @@ export class SantidleEngine {
     this.slashArcs.push({ x: this.enemyX - 0.04, y: this.enemy.flying ? 0.54 : 0.62, life: 0.22, maxLife: 0.22, crit: isCrit });
     if (isCrit) this._addFever(4.5);
     this._damageEnemy(dmg, isCrit, false);
+
+    // Paladin Class Passive: Golden Double Strike!
+    if (this.enemy && this.enemy.hp > 0 && this.stats.doubleStrikeChance > 0 && Math.random() < this.stats.doubleStrikeChance) {
+      const d2 = Math.round(dmg * 0.85);
+      this.slashArcs.push({ x: this.enemyX - 0.02, y: this.enemy.flying ? 0.50 : 0.58, life: 0.24, maxLife: 0.24, crit: true });
+      this._spawnFloatingText(this.santaX + 0.04, 0.38, '⚔️ Double !', '#fbbf24', false);
+      this._damageEnemy(d2, true, true);
+    }
+  }
+
+  _archmageMeteor() {
+    if (!this.enemy || this.enemy.hp <= 0) return;
+    this.audio.playElfSparkle();
+    this.projectiles.push({
+      type: 'meteorStar',
+      x: this.enemyX - 0.18,
+      y: 0.05,
+      startX: this.enemyX - 0.18,
+      startY: 0.05,
+      targetX: this.enemyX,
+      targetY: this.enemy.flying ? 0.50 : 0.62,
+      t: 0,
+      duration: 0.34,
+      damage: Math.round(this.stats.atk * 2.1),
+      isCrit: true,
+      isPlayerClick: true,
+    });
   }
 
   _reindeerStrike() {
@@ -1252,7 +1743,7 @@ export class SantidleEngine {
   }
 
   _enemyStrike() {
-    if (!this.enemy || this.enemy.hp <= 0) return;
+    if (!this.enemy || this.enemy.hp <= 0 || this.enemy.isRaid) return;
     this.enemyLunge = 1.0;
     this.santaHitFlash = 0.9;
     const raw = this.enemy.atk * (0.92 + Math.random() * 0.16);
@@ -1260,24 +1751,24 @@ export class SantidleEngine {
     this.state.hp = Math.max(0, this.state.hp - dmg);
     const shielded = this.state.skills.frostShield.active > 0;
     this._spawnFloatingText(this.santaX, 0.46, shielded ? `🛡️ -${formatNum(dmg)}` : `-${formatNum(dmg)}`, shielded ? '#7dd3fc' : '#ff9494', false);
-    if (this.state.hp <= 0) this._onSantaDefeated();
+    if (this.state.hp <= 0) this._onSantaDefeated('hp');
   }
 
   _bossUnleashSpecial() {
     if (!this.enemy) return;
     this.enemy.charging = false;
     this.enemy.chargeProgress = 0;
-    this.enemy.specialCooldown = 7.2;
+    this.enemy.specialCooldown = 6.5;
     this.enemyLunge = 1.3;
     this.santaHitFlash = 1.0;
-    this.screenShake = Math.max(this.screenShake, 0.35);
+    this.screenShake = Math.max(this.screenShake, 0.38);
 
-    const raw = this.enemy.atk * 1.72;
+    const raw = this.enemy.atk * 2.05;
     const dmg = Math.max(3, Math.round(raw * (1 - this.stats.damageReduction)));
     this.state.hp = Math.max(0, this.state.hp - dmg);
     this._spawnImpactRing(this.santaX, 0.64, '#ef4444', 56);
     this._spawnFloatingText(this.santaX, 0.40, `-${formatNum(dmg)} ⚡`, '#ff7b7b', true);
-    if (this.state.hp <= 0) this._onSantaDefeated();
+    if (this.state.hp <= 0) this._onSantaDefeated('hp');
   }
 
   _damageEnemy(rawDmg, isCrit, isPlayerClick = false) {
@@ -1289,14 +1780,27 @@ export class SantidleEngine {
     this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
     this.enemyHitFlash = 1.0;
 
-    if (this.enemy.isBoss && this.enemy.charging && this.enemy.hp > 0) {
-      const breakDmg = isPlayerClick ? dmg * 1.9 : dmg * 0.85;
+    // Pinata Raid: every hit showers Candy Canes + Clochettes Magiques!
+    if (this.enemy.isRaid) {
+      this.raidHits += 1;
+      const hitCandy = Math.max(1, Math.round((this.enemy.candyPerHit || 4) * this.stats.candyBonusMult * (isPlayerClick ? 0.55 : 0.38)));
+      this.state.candy += hitCandy;
+      this.raidCandyEarned += hitCandy;
+      if (this.raidHits % 5 === 0) {
+        this.state.bellsCurrency = (this.state.bellsCurrency || 0) + 1;
+        this.raidBellsEarned += 1;
+        this._spawnFloatingText(this.enemyX + (Math.random() - 0.5) * 0.08, 0.34, '+1 🔔', '#fbbf24', true);
+      }
+    }
+
+    if (this.enemy.isBoss && !this.enemy.isRaid && this.enemy.charging && this.enemy.hp > 0) {
+      const breakDmg = (isPlayerClick ? dmg * 1.9 : dmg * 0.85) * (this.stats.breakMult || 1);
       this.enemy.breakHp = Math.max(0, this.enemy.breakHp - breakDmg);
       if (this.enemy.breakHp <= 0) {
         this.enemy.charging = false;
         this.enemy.chargeProgress = 0;
-        this.enemy.specialCooldown = 8.2;
-        this.enemy.stunTimer = 2.4;
+        this.enemy.specialCooldown = 7.8;
+        this.enemy.stunTimer = 2.6;
         this.state.bossesBroken += 1;
         this._addFever(18);
         this.audio.playBossBreak();
@@ -1349,19 +1853,28 @@ export class SantidleEngine {
         p.t += step / p.duration;
         const clamped = Math.min(1, p.t);
         p.x = p.startX + (p.targetX - p.startX) * clamped;
-        const arcHeight = p.type === 'deliveryGift' ? 0.34 : p.type === 'frostWave' ? 0.03 : p.type === 'starBolt' ? 0.11 : 0.14;
+        const arcHeight =
+          p.type === 'deliveryGift'
+            ? 0.34
+            : p.type === 'meteorStar'
+              ? 0.02
+              : p.type === 'frostWave'
+                ? 0.03
+                : p.type === 'starBolt'
+                  ? 0.11
+                  : 0.14;
         p.y = p.startY + (p.targetY - p.startY) * clamped - Math.sin(clamped * Math.PI) * arcHeight;
 
-        if ((p.type === 'starBolt' || p.type === 'frostWave') && Math.random() < 0.65) {
+        if ((p.type === 'starBolt' || p.type === 'frostWave' || p.type === 'meteorStar') && Math.random() < 0.7) {
           this.particles.push({
             x: p.x,
             y: p.y,
             vx: -0.02,
             vy: -0.02,
-            size: p.type === 'frostWave' ? 3.2 : 2.2,
-            color: p.type === 'frostWave' ? '#7dd3fc' : '#ffe588',
-            life: 0.24,
-            maxLife: 0.24,
+            size: p.type === 'meteorStar' ? 4.0 : p.type === 'frostWave' ? 3.2 : 2.2,
+            color: p.type === 'meteorStar' ? '#c4b5fd' : p.type === 'frostWave' ? '#7dd3fc' : '#ffe588',
+            life: 0.26,
+            maxLife: 0.26,
           });
         }
 
@@ -1372,9 +1885,10 @@ export class SantidleEngine {
             this._spawnSparkleBurst(p.targetX, p.targetY, '#ef4444', 6);
             this._spawnFloatingText(p.targetX, p.targetY - 0.06, '🎁 Livré !', '#8ff0ba', true);
           } else if (p.damage && this.enemy && this.phase === 'combat') {
-            if (p.type === 'frostWave') {
-              this._spawnImpactRing(p.targetX, p.targetY, '#7dd3fc', 46);
-              this._spawnSparkleBurst(p.targetX, p.targetY, '#bae6fd', 12);
+            if (p.type === 'frostWave' || p.type === 'meteorStar') {
+              const col = p.type === 'meteorStar' ? '#c4b5fd' : '#7dd3fc';
+              this._spawnImpactRing(p.targetX, p.targetY, col, p.type === 'meteorStar' ? 58 : 46);
+              this._spawnSparkleBurst(p.targetX, p.targetY, col, 16);
             }
             this._damageEnemy(p.damage, p.isCrit, Boolean(p.isPlayerClick));
           } else {
@@ -1504,6 +2018,10 @@ export class SantidleEngine {
         discoveredEnemies: Array.isArray(parsed.discoveredEnemies) ? parsed.discoveredEnemies : [],
       };
 
+      if (!SANTA_CLASSES[this.state.heroClass]) {
+        this.state.heroClass = 'novice';
+      }
+
       const awaySec = Math.min(
         8 * 3600,
         Math.max(0, Math.floor((Date.now() - (this.state.lastSavedAt || Date.now())) / 1000))
@@ -1514,11 +2032,13 @@ export class SantidleEngine {
         const candyPerSec = (1.8 + stage * 1.15) * Math.pow(1.22, stage - 1) * this.stats.candyBonusMult * 0.48;
         const gainedCandy = Math.max(5, Math.round(candyPerSec * awaySec));
         const gainedGifts = Math.floor(awaySec / 70);
+        const gainedBells = Math.min(40, Math.floor(awaySec / 55));
         this.state.candy += gainedCandy;
         this.state.giftsDelivered += gainedGifts;
         this.state.totalGiftsDelivered += gainedGifts;
+        this.state.bellsCurrency = (this.state.bellsCurrency || 0) + gainedBells;
         const mins = Math.max(1, Math.floor(awaySec / 60));
-        this.showToast(`❄️ Bon retour (${mins} min) : +${formatNum(gainedCandy)} 🍬 !`);
+        this.showToast(`❄️ Bon retour (${mins} min) : +${formatNum(gainedCandy)} 🍬 & +${gainedBells} 🔔 !`);
       }
     } catch {
       this.state = this._createInitialState();
@@ -1531,6 +2051,9 @@ export class SantidleEngine {
     this.fever = 0;
     this.feverActive = 0;
     this.combo = 0;
+    this.raidActive = false;
+    this.raidTimer = 0;
+    this.bossTimer = 0;
     this.goldenSleigh = null;
     this.lastChestResult = null;
     this.recalcDerived(true);

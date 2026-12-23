@@ -108,6 +108,84 @@ export const BIOMES = [
     enemies: ['snowOwl', 'toyRobot', 'coalGolem', 'yeti'],
     boss: 'starDragonBoss',
   },
+  {
+    id: 'choco_volcano',
+    name: "Volcan de Pain d'Épices",
+    shortName: 'Volcan',
+    badge: '🌋',
+    bgKey: 'bg_choco_volcano',
+    skyTint: 'rgba(48, 14, 8, 0.12)',
+    ambientColor: '#ff9a4a',
+    particleStyle: 'embers',
+    groundLineRatio: 0.88,
+    enemies: ['gummyLava', 'coalGolem', 'gingerbread'],
+    boss: 'lavaGolemBoss',
+  },
+  {
+    id: 'frozen_lake',
+    name: 'Lac du Palais Englouti',
+    shortName: 'Lac Gelé',
+    badge: '🧊',
+    bgKey: 'bg_frozen_lake',
+    skyTint: 'rgba(8, 30, 52, 0.10)',
+    ambientColor: '#7be8d4',
+    particleStyle: 'aurora',
+    groundLineRatio: 0.84,
+    enemies: ['iceJellyfish', 'iceGolem', 'penguin'],
+    boss: 'krakenBoss',
+  },
+  {
+    id: 'haunted_toys',
+    name: 'Cimetière des Jouets Oubliés',
+    shortName: 'Cimetière',
+    badge: '👻',
+    bgKey: 'bg_haunted_toys',
+    skyTint: 'rgba(6, 20, 26, 0.16)',
+    ambientColor: '#86efac',
+    particleStyle: 'ash',
+    groundLineRatio: 0.88,
+    enemies: ['hauntedDoll', 'nutcracker', 'toyRobot'],
+    boss: 'jackBoxBoss',
+  },
+  {
+    id: 'sky_highway',
+    name: 'Route des Nuages',
+    shortName: 'Nuages',
+    badge: '🎈',
+    bgKey: 'bg_sky_highway',
+    skyTint: 'rgba(40, 18, 40, 0.06)',
+    ambientColor: '#ffc4a3',
+    particleStyle: 'sugar',
+    groundLineRatio: 0.86,
+    enemies: ['stormImp', 'snowOwl', 'frostWolf'],
+    boss: 'skyPirateBoss',
+  },
+  {
+    id: 'night_market',
+    name: 'Marché Maudit de Minuit',
+    shortName: 'Marché',
+    badge: '🕯️',
+    bgKey: 'bg_night_market',
+    skyTint: 'rgba(40, 6, 12, 0.14)',
+    ambientColor: '#ff6e5a',
+    particleStyle: 'snow',
+    groundLineRatio: 0.9,
+    enemies: ['evilOrnament', 'nutcracker', 'yeti', 'coalGolem'],
+    boss: 'evilTreeBoss',
+  },
+  {
+    id: 'celestial',
+    name: 'Citadelle Céleste',
+    shortName: 'Citadelle',
+    badge: '🌠',
+    bgKey: 'bg_celestial',
+    skyTint: 'rgba(14, 12, 48, 0.10)',
+    ambientColor: '#c4b5fd',
+    particleStyle: 'crystals',
+    groundLineRatio: 0.9,
+    enemies: ['starKnight', 'evilOrnament', 'stormImp', 'snowOwl'],
+    boss: 'krampusEternalBoss',
+  },
 ];
 
 export const ENEMY_TYPES = {
@@ -222,8 +300,71 @@ export const ENEMY_TYPES = {
     attackInterval: 1.38,
     flying: true,
   },
+  gummyLava: {
+    name: 'Ourson Caramel en Fusion',
+    lore: 'Gélifié volcanique brûlant du Volcan de Pain d’Épices.',
+    sprite: 'enemy_gummy_lava',
+    hpMult: 1.48,
+    atkMult: 1.32,
+    candyMult: 1.78,
+    scale: 1.04,
+    attackInterval: 1.36,
+  },
+  iceJellyfish: {
+    name: 'Méduse des Guirlandes',
+    lore: 'Flotte au-dessus des failles du Lac Englouti.',
+    sprite: 'enemy_ice_jellyfish',
+    hpMult: 1.42,
+    atkMult: 1.36,
+    candyMult: 1.85,
+    scale: 1.05,
+    attackInterval: 1.3,
+    flying: true,
+  },
+  hauntedDoll: {
+    name: 'Poupée de Porcelaine',
+    lore: 'Jouet oublié hantant le cimetière sous la pleine lune.',
+    sprite: 'enemy_haunted_doll',
+    hpMult: 1.54,
+    atkMult: 1.42,
+    candyMult: 1.96,
+    scale: 1.02,
+    attackInterval: 1.28,
+  },
+  stormImp: {
+    name: 'Diablotin d’Orage',
+    lore: 'Nuage chapardeur de bonnets sur la Route des Nuages.',
+    sprite: 'enemy_storm_imp',
+    hpMult: 1.46,
+    atkMult: 1.48,
+    candyMult: 2.05,
+    scale: 1.04,
+    attackInterval: 1.24,
+    flying: true,
+  },
+  evilOrnament: {
+    name: 'Boule Maudite Ailée',
+    lore: 'Ornement brisé animé par le Sapin Maudit de Minuit.',
+    sprite: 'enemy_evil_ornament',
+    hpMult: 1.58,
+    atkMult: 1.54,
+    candyMult: 2.18,
+    scale: 1.06,
+    attackInterval: 1.22,
+    flying: true,
+  },
+  starKnight: {
+    name: 'Chevalier Stellaire Déchu',
+    lore: 'Sentinelle astrale corrompue de la Citadelle Céleste.',
+    sprite: 'enemy_star_knight',
+    hpMult: 1.72,
+    atkMult: 1.62,
+    candyMult: 2.35,
+    scale: 1.12,
+    attackInterval: 1.26,
+  },
 
-  // 8 Stage Bosses (with telegraphed special charge!)
+  // 14 Stage Bosses (with 30s countdown & telegraphed special charge!)
   snowmanBoss: {
     name: 'Roi des Neiges',
     lore: 'Boss du Village Enneigé.',
@@ -320,6 +461,92 @@ export const ENEMY_TYPES = {
     specialName: 'Souffle Boréal',
     isBoss: true,
     flying: true,
+  },
+  lavaGolemBoss: {
+    name: 'Golem de Caramel Brûlant',
+    lore: 'Boss du Volcan de Pain d’Épices. Sa lave chocolatée fait fondre les bottes.',
+    sprite: 'enemy_boss_lava_golem',
+    hpMult: 4.9,
+    atkMult: 1.85,
+    candyMult: 8.0,
+    scale: 1.5,
+    attackInterval: 1.5,
+    specialName: 'Éruption Chocolatée',
+    isBoss: true,
+  },
+  krakenBoss: {
+    name: 'Kraken des Guirlandes',
+    lore: 'Boss du Lac Englouti. Ses tentacules scintillent de mille lumières.',
+    sprite: 'enemy_boss_ice_kraken',
+    hpMult: 5.3,
+    atkMult: 1.95,
+    candyMult: 8.8,
+    scale: 1.52,
+    attackInterval: 1.32,
+    specialName: 'Étreinte Glaciale',
+    isBoss: true,
+  },
+  jackBoxBoss: {
+    name: 'Jack le Diable-en-Boîte',
+    lore: 'Boss du Cimetière des Jouets. Il ressort toujours quand on l’attend le moins.',
+    sprite: 'enemy_boss_jack_box',
+    hpMult: 5.7,
+    atkMult: 2.05,
+    candyMult: 9.6,
+    scale: 1.48,
+    attackInterval: 1.22,
+    specialName: 'Ressort Maudit',
+    isBoss: true,
+  },
+  skyPirateBoss: {
+    name: 'Capitaine Corbeau',
+    lore: 'Boss de la Route des Nuages. Pirate des cieux et voleur de cadeaux.',
+    sprite: 'enemy_boss_sky_pirate',
+    hpMult: 6.1,
+    atkMult: 2.15,
+    candyMult: 10.5,
+    scale: 1.5,
+    attackInterval: 1.18,
+    specialName: 'Abordage Céleste',
+    isBoss: true,
+    flying: true,
+  },
+  evilTreeBoss: {
+    name: 'Sapin Maudit',
+    lore: 'Boss du Marché de Minuit. Le sapin que personne n’a voulu décorer.',
+    sprite: 'enemy_boss_evil_tree',
+    hpMult: 6.6,
+    atkMult: 2.28,
+    candyMult: 11.5,
+    scale: 1.58,
+    attackInterval: 1.2,
+    specialName: 'Fouet de Guirlandes',
+    isBoss: true,
+  },
+  krampusEternalBoss: {
+    name: 'Krampus Empereur Éternel',
+    lore: 'Boss Final de la Citadelle Céleste. Il veut annuler Noël pour toujours.',
+    sprite: 'enemy_boss_krampus_eternal',
+    hpMult: 7.4,
+    atkMult: 2.45,
+    candyMult: 13.5,
+    scale: 1.66,
+    attackInterval: 1.12,
+    specialName: 'Nuit Sans Étoiles',
+    isBoss: true,
+  },
+
+  // Raid Express — treasure boss (does not fight back)
+  pinataRaidBoss: {
+    name: 'Roi Coffre-Pinata',
+    lore: 'Chaque coup fait pleuvoir Sucres d’Orge et Clochettes !',
+    sprite: 'enemy_pinata',
+    hpMult: 9,
+    atkMult: 0,
+    candyMult: 6,
+    scale: 1.3,
+    attackInterval: 99,
+    isRaid: true,
   },
 };
 
@@ -454,28 +681,46 @@ export const CHEST_GIFT_COST = 3;
 
 export const GEAR_SLOTS = {
   weapon: {
-    label: 'Bâton de Noël',
+    label: 'Bâton',
     statLabel: 'ATK',
     emoji: '🦯',
-    names: ['Canne Givrée', 'Bâton Mentholé', 'Sceptre de Houx', 'Canne Boréale', 'Étoile du Pôle', 'Sceptre Céleste'],
+    sprite: 'gear_weapon',
+    names: ['Canne Givrée', 'Bâton Mentholé', 'Sceptre de Houx', 'Canne Boréale', 'Étoile du Pôle', 'Sceptre Céleste', 'Bâton du Krampus Déchu'],
   },
   cloak: {
     label: 'Manteau',
     statLabel: 'PV',
     emoji: '🧥',
-    names: ['Laine de Sapin', 'Velours Écarlate', 'Fourrure Polaire', 'Cape Aurore', 'Manteau Royal', 'Égide Boréale'],
-  },
-  bells: {
-    label: 'Grelots',
-    statLabel: 'Sucres',
-    emoji: '🔔',
-    names: ['Grelot de Cuivre', 'Clochette Argent', 'Carillon Doré', 'Harmonie Polaire', 'Grelots Célestes', 'Chœur Étoilé'],
+    sprite: 'gear_coat',
+    names: ['Laine de Sapin', 'Velours Écarlate', 'Fourrure Polaire', 'Cape Aurore', 'Manteau Royal', 'Égide Boréale', 'Manteau Éternel'],
   },
   hat: {
     label: 'Bonnet',
     statLabel: 'Crit/Féerie',
     emoji: '🎅',
-    names: ['Bonnet de Laine', 'Tuque de Lutin', 'Coiffe Étoilée', 'Couronne Boréale', 'Mitre du Pôle', 'Diadème Astral'],
+    sprite: 'gear_hat',
+    names: ['Bonnet de Laine', 'Tuque de Lutin', 'Coiffe Étoilée', 'Couronne Boréale', 'Mitre du Pôle', 'Diadème Astral', 'Couronne des Nuits'],
+  },
+  gloves: {
+    label: 'Gants',
+    statLabel: 'Vitesse',
+    emoji: '🧤',
+    sprite: 'gear_gloves',
+    names: ['Moufles Tricotées', 'Gants de Lutin', 'Gantelets de Houx', 'Poignes Givrées', 'Gants du Pôle', 'Gantelets Célestes', 'Poings d’Aurore'],
+  },
+  boots: {
+    label: 'Bottes',
+    statLabel: 'Équipe',
+    emoji: '🥾',
+    sprite: 'gear_boots',
+    names: ['Bottes Fourrées', 'Bottes de Renne', 'Bottes Filantes', 'Bottes Boréales', 'Bottes du Traîneau', 'Bottes Comètes', 'Bottes des Étoiles'],
+  },
+  bells: {
+    label: 'Grelots',
+    statLabel: 'Sucres',
+    emoji: '🔔',
+    sprite: 'gear_bells',
+    names: ['Grelot de Cuivre', 'Clochette Argent', 'Carillon Doré', 'Harmonie Polaire', 'Grelots Célestes', 'Chœur Étoilé', 'Carillon Divin'],
   },
 };
 
@@ -485,7 +730,80 @@ export const RARITIES = [
   { id: 'epic', label: 'Épique', color: '#e879f9', bg: 'rgba(232,121,249,0.18)', mult: 1.85 },
   { id: 'legendary', label: 'Légendaire', color: '#fbbf24', bg: 'rgba(251,191,36,0.20)', mult: 2.5 },
   { id: 'mythic', label: 'Mythique', color: '#fb7185', bg: 'rgba(251,113,133,0.22)', mult: 3.35 },
+  { id: 'divine', label: 'Divin Boréal', color: '#5eead4', bg: 'rgba(94,234,212,0.22)', mult: 4.6 },
 ];
+
+/* Grand Sapin Magique (Legend-of-Mushroom style gacha tree) */
+export const TREE_MAX_LEVEL = 15;
+export const TREE_PULL_COST = 1; // Clochettes Magiques per shake
+
+// Drop-rate weights per rarity, improving with each Sapin level
+export function getTreeRarityWeights(treeLevel) {
+  const t = Math.max(1, Math.min(TREE_MAX_LEVEL, treeLevel)) - 1;
+  return [
+    Math.max(18, 70 - t * 4.2), // common
+    24 + t * 1.2, // rare
+    5 + t * 1.6, // epic
+    1 + t * 0.95, // legendary
+    t >= 4 ? 0.2 + (t - 4) * 0.45 : 0, // mythic (Sapin 5+)
+    t >= 9 ? 0.1 + (t - 9) * 0.22 : 0, // divine (Sapin 10+)
+  ];
+}
+
+export function getTreeUpgradeCost(treeLevel) {
+  return Math.round(260 * Math.pow(2.35, treeLevel - 1));
+}
+
+export function getHeroXpRequired(level) {
+  return Math.round(20 * Math.pow(1.32, level - 1) + level * 6);
+}
+
+export const CLASS_UNLOCK_LEVEL = 5;
+
+export const SANTA_CLASSES = {
+  novice: {
+    id: 'novice',
+    name: 'Père Noël',
+    badge: '🎅',
+    sprite: 'santa',
+    aura: null,
+    desc: 'Le Père Noël classique. Atteignez le Héros Niv. 5 pour éveiller une classe !',
+  },
+  paladin: {
+    id: 'paladin',
+    name: 'Paladin du Sucre',
+    badge: '⚔️',
+    sprite: 'santa_paladin',
+    aura: 'rgba(255, 196, 86, 0.32)',
+    desc: '+30% ATK · 22% Double Frappe · +60% dégâts de Brise-Boss',
+  },
+  archmage: {
+    id: 'archmage',
+    name: 'Archimage Boréal',
+    badge: '🔮',
+    sprite: 'santa_archmage',
+    aura: 'rgba(129, 140, 248, 0.34)',
+    desc: 'Météores d’Étoile auto · -20% recharge · +35% Féerie',
+  },
+  tamer: {
+    id: 'tamer',
+    name: 'Dompteur Polaire',
+    badge: '🐾',
+    sprite: 'santa_tamer',
+    aura: 'rgba(52, 211, 153, 0.3)',
+    desc: '+70% dégâts des Compagnons · +25% Sucres · +10% Armure',
+  },
+};
+
+export function getClassRank(heroLevel) {
+  if (heroLevel >= 25) return 3;
+  if (heroLevel >= 14) return 2;
+  return 1;
+}
+
+export const RAID_COOLDOWN = 75;
+export const RAID_DURATION = 18;
+export const BOSS_TIME_LIMIT = 30;
 
 export const RELICS = [
   {
@@ -578,26 +896,47 @@ export const RELICS = [
     reqText: 'Livrer le Niveau 14',
     effect: { clickMult: 1.0 },
   },
+  {
+    id: 'kraken_pearl',
+    emoji: '🦑',
+    name: 'Perle du Kraken',
+    bonusText: '+60% Attaque & +30% PV Max',
+    reqStage: 18,
+    reqText: 'Livrer le Niveau 17',
+    effect: { atkMult: 0.6, hpMult: 0.3 },
+  },
+  {
+    id: 'eternal_crown',
+    emoji: '👑',
+    name: 'Couronne du Krampus Éternel',
+    bonusText: '+80% Sucres & +40% Compagnons',
+    reqStage: 24,
+    reqText: 'Livrer le Niveau 23',
+    effect: { candyMult: 0.8, companionMult: 0.4 },
+  },
 ];
 
 // Guided mobile-RPG quests (followed by infinite scaling quests)
 export const GUIDED_QUESTS = [
-  { id: 'q1', text: 'Vaincre 3 ennemis', metric: 'totalKills', target: 3, rewardCandy: 35, rewardGifts: 1 },
-  { id: 'q2', text: "Améliorer Sucre d'Orge niv. 3", metric: 'upg_cane', target: 3, rewardCandy: 45, rewardGifts: 1 },
-  { id: 'q3', text: 'Recruter Rodolphe (Équipe)', metric: 'upg_reindeer', target: 1, rewardCandy: 70, rewardGifts: 2 },
-  { id: 'q4', text: 'Activer un Pouvoir de Noël', metric: 'skillsUsed', target: 1, rewardCandy: 65, rewardGifts: 1 },
-  { id: 'q5', text: 'Livrer le Niveau 1', metric: 'bestStage', target: 2, rewardCandy: 110, rewardGifts: 3 },
-  { id: 'q6', text: 'Ouvrir un Coffre de Noël (Hotte)', metric: 'chestsOpened', target: 1, rewardCandy: 130, rewardGifts: 2 },
-  { id: 'q7', text: "Recruter le Lutin d'Atelier", metric: 'upg_elf', target: 1, rewardCandy: 180, rewardGifts: 2 },
-  { id: 'q8', text: 'Livrer le Niveau 2', metric: 'bestStage', target: 3, rewardCandy: 260, rewardGifts: 3 },
-  { id: 'q9', text: "Recruter Barnabé l'Ours Polaire", metric: 'upg_polarBear', target: 1, rewardCandy: 420, rewardGifts: 3 },
-  { id: 'q10', text: 'Briser la charge d’un Boss', metric: 'bossesBroken', target: 1, rewardCandy: 500, rewardGifts: 4 },
-  { id: 'q11', text: 'Atteindre l’Atelier (Niv. 3)', metric: 'bestStage', target: 4, rewardCandy: 750, rewardGifts: 4 },
-  { id: 'q12', text: 'Vaincre 30 ennemis', metric: 'totalKills', target: 30, rewardCandy: 1100, rewardGifts: 4 },
-  { id: 'q13', text: 'Atteindre la Forteresse (Niv. 5)', metric: 'bestStage', target: 5, rewardCandy: 1800, rewardGifts: 5 },
-  { id: 'q14', text: 'Ouvrir 4 Coffres de Noël', metric: 'chestsOpened', target: 4, rewardCandy: 2400, rewardGifts: 5 },
-  { id: 'q15', text: 'Atteindre l’Express Polaire (Niv. 6)', metric: 'bestStage', target: 6, rewardCandy: 3600, rewardGifts: 6 },
-  { id: 'q16', text: 'Atteindre l’Observatoire (Niv. 8)', metric: 'bestStage', target: 8, rewardCandy: 8500, rewardGifts: 8 },
+  { id: 'q1', text: 'Vaincre 3 ennemis', metric: 'totalKills', target: 3, rewardCandy: 35, rewardGifts: 1, rewardBells: 2 },
+  { id: 'q2', text: 'Secouer le Sapin Magique 2 fois', metric: 'totalTreePulls', target: 2, rewardCandy: 45, rewardGifts: 1, rewardBells: 3 },
+  { id: 'q3', text: "Améliorer Sucre d'Orge niv. 3", metric: 'upg_cane', target: 3, rewardCandy: 55, rewardGifts: 1, rewardBells: 2 },
+  { id: 'q4', text: 'Recruter Rodolphe (Équipe)', metric: 'upg_reindeer', target: 1, rewardCandy: 80, rewardGifts: 2, rewardBells: 3 },
+  { id: 'q5', text: 'Activer un Pouvoir de Noël', metric: 'skillsUsed', target: 1, rewardCandy: 75, rewardGifts: 1, rewardBells: 2 },
+  { id: 'q6', text: 'Livrer le Niveau 1', metric: 'bestStage', target: 2, rewardCandy: 130, rewardGifts: 3, rewardBells: 4 },
+  { id: 'q7', text: "Recruter le Lutin d'Atelier", metric: 'upg_elf', target: 1, rewardCandy: 210, rewardGifts: 2, rewardBells: 3 },
+  { id: 'q8', text: 'Secouer le Sapin Magique 10 fois', metric: 'totalTreePulls', target: 10, rewardCandy: 290, rewardGifts: 2, rewardBells: 5 },
+  { id: 'q9', text: 'Livrer le Niveau 2', metric: 'bestStage', target: 3, rewardCandy: 340, rewardGifts: 3, rewardBells: 4 },
+  { id: 'q10', text: "Recruter Barnabé l'Ours Polaire", metric: 'upg_polarBear', target: 1, rewardCandy: 480, rewardGifts: 3, rewardBells: 4 },
+  { id: 'q11', text: 'Atteindre Héros Niv. 5 (Éveil Classe)', metric: 'heroLevel', target: 5, rewardCandy: 650, rewardGifts: 3, rewardBells: 6 },
+  { id: 'q12', text: 'Briser la charge d’un Boss', metric: 'bossesBroken', target: 1, rewardCandy: 800, rewardGifts: 4, rewardBells: 5 },
+  { id: 'q13', text: 'Lancer un Raid Coffre-Pinata (Hotte)', metric: 'raidsCompleted', target: 1, rewardCandy: 1100, rewardGifts: 4, rewardBells: 6 },
+  { id: 'q14', text: 'Atteindre la Forteresse (Niv. 5)', metric: 'bestStage', target: 5, rewardCandy: 1900, rewardGifts: 5, rewardBells: 7 },
+  { id: 'q15', text: 'Améliorer le Sapin Magique Niv. 3', metric: 'treeLevel', target: 3, rewardCandy: 2800, rewardGifts: 5, rewardBells: 8 },
+  { id: 'q16', text: 'Atteindre l’Observatoire (Niv. 8)', metric: 'bestStage', target: 8, rewardCandy: 8500, rewardGifts: 8, rewardBells: 10 },
+  { id: 'q17', text: 'Atteindre le Volcan Chocolaté (Niv. 9)', metric: 'bestStage', target: 9, rewardCandy: 15000, rewardGifts: 8, rewardBells: 12 },
+  { id: 'q18', text: 'Atteindre le Cimetière des Jouets (Niv. 11)', metric: 'bestStage', target: 11, rewardCandy: 38000, rewardGifts: 10, rewardBells: 15 },
+  { id: 'q19', text: 'Atteindre la Citadelle Céleste (Niv. 14)', metric: 'bestStage', target: 14, rewardCandy: 120000, rewardGifts: 15, rewardBells: 25 },
 ];
 
 export const ASSET_MANIFEST = {
@@ -609,13 +948,29 @@ export const ASSET_MANIFEST = {
   bg_frozen_train: './assets/bg_frozen_train.webp',
   bg_crystal_cavern: './assets/bg_crystal_cavern.webp',
   bg_star_observatory: './assets/bg_star_observatory.webp',
+  bg_choco_volcano: './assets/bg_choco_volcano.webp',
+  bg_frozen_lake: './assets/bg_frozen_lake.webp',
+  bg_haunted_toys: './assets/bg_haunted_toys.webp',
+  bg_sky_highway: './assets/bg_sky_highway.webp',
+  bg_night_market: './assets/bg_night_market.webp',
+  bg_celestial: './assets/bg_celestial.webp',
   santa: './assets/santa.webp',
+  santa_paladin: './assets/santa_paladin.webp',
+  santa_archmage: './assets/santa_archmage.webp',
+  santa_tamer: './assets/santa_tamer.webp',
   hero_portrait: './assets/hero_portrait.webp',
   reindeer: './assets/reindeer.webp',
   helper_elf: './assets/helper_elf.webp',
   helper_polar_bear: './assets/helper_polar_bear.webp',
   golden_sleigh: './assets/golden_sleigh.webp',
   loot_chest: './assets/loot_chest.webp',
+  magic_tree: './assets/magic_tree.webp',
+  gear_weapon: './assets/gear_weapon.webp',
+  gear_coat: './assets/gear_coat.webp',
+  gear_hat: './assets/gear_hat.webp',
+  gear_gloves: './assets/gear_gloves.webp',
+  gear_boots: './assets/gear_boots.webp',
+  gear_bells: './assets/gear_bells.webp',
   enemy_snowman: './assets/enemy_snowman.webp',
   enemy_penguin: './assets/enemy_penguin.webp',
   enemy_frost_wolf: './assets/enemy_frost_wolf.webp',
@@ -627,11 +982,24 @@ export const ASSET_MANIFEST = {
   enemy_yeti: './assets/enemy_yeti.webp',
   enemy_coal_golem: './assets/enemy_coal_golem.webp',
   enemy_snow_owl: './assets/enemy_snow_owl.webp',
+  enemy_gummy_lava: './assets/enemy_gummy_lava.webp',
+  enemy_ice_jellyfish: './assets/enemy_ice_jellyfish.webp',
+  enemy_haunted_doll: './assets/enemy_haunted_doll.webp',
+  enemy_storm_imp: './assets/enemy_storm_imp.webp',
+  enemy_evil_ornament: './assets/enemy_evil_ornament.webp',
+  enemy_star_knight: './assets/enemy_star_knight.webp',
   enemy_ice_queen: './assets/enemy_ice_queen.webp',
   enemy_krampus: './assets/enemy_krampus.webp',
   enemy_boss_conductor: './assets/enemy_boss_conductor.webp',
   enemy_boss_king_frost: './assets/enemy_boss_king_frost.webp',
   enemy_boss_star_dragon: './assets/enemy_boss_star_dragon.webp',
+  enemy_boss_lava_golem: './assets/enemy_boss_lava_golem.webp',
+  enemy_boss_ice_kraken: './assets/enemy_boss_ice_kraken.webp',
+  enemy_boss_jack_box: './assets/enemy_boss_jack_box.webp',
+  enemy_boss_sky_pirate: './assets/enemy_boss_sky_pirate.webp',
+  enemy_boss_evil_tree: './assets/enemy_boss_evil_tree.webp',
+  enemy_boss_krampus_eternal: './assets/enemy_boss_krampus_eternal.webp',
+  enemy_pinata: './assets/enemy_pinata.webp',
   chimney_house: './assets/chimney_house.webp',
   gift: './assets/gift.webp',
   candy: './assets/candy.webp',

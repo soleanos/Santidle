@@ -211,4 +211,17 @@ export class FestiveAudio {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => this.playBell(n, 0.07, 0.32, i * 0.085));
   }
+
+  playTreePull(rarityIdx = 0) {
+    const base = [659.25, 783.99, 987.77, 1174.66, 1318.5, 1567.98, 2093.0];
+    const count = Math.min(base.length, 3 + rarityIdx);
+    for (let i = 0; i < count; i++) {
+      this.playBell(base[i], 0.052 + rarityIdx * 0.004, 0.24, i * 0.045);
+    }
+  }
+
+  playClassAwaken() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0];
+    notes.forEach((n, i) => this.playBell(n, 0.07, 0.36, i * 0.06));
+  }
 }

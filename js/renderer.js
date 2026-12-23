@@ -3,7 +3,7 @@
    3 Companions, Flying Bosses, Frost Shield Dome & Boss Intro Banner
    ========================================================================== */
 
-import { ASSET_MANIFEST, getBiomeForStage, formatNum } from './data.js';
+import { ASSET_MANIFEST, SANTA_CLASSES, getBiomeForStage, formatNum } from './data.js';
 
 export class SantidleRenderer {
   constructor(canvas, snowCanvas) {
@@ -131,7 +131,7 @@ export class SantidleRenderer {
     const biome = getBiomeForStage(engine.state.stage);
     const groundY = Math.round(h * biome.groundLineRatio);
     // Reserve clean headroom at top for floating mobile HUD bar
-    const hudSafeTop = w < 720 ? 78 : 66;
+    const hudSafeTop = w < 440 ? 98 : w < 720 ? 78 : 66;
 
     ctx.save();
 
@@ -247,6 +247,10 @@ export class SantidleRenderer {
       const sqY = isMoving ? 1 - Math.abs(wave) * 0.055 : 1 + engine.santaLunge * 0.06;
       const tilt = engine.santaLunge * 0.15 + (isMoving ? wave * 0.045 : 0);
 
+      const clsDef = SANTA_CLASSES[engine.state.heroClass] || SANTA_CLASSES.novice;
+      if (clsDef.aura) {
+        this._drawAdditiveGlow(ctx, sx, groundY - unitSize * 0.44, unitSize * 0.72, clsDef.aura);
+      }
       if (engine.feverActive > 0) {
         this._drawAdditiveGlow(ctx, sx, groundY - unitSize * 0.45, unitSize * 0.82, 'rgba(255, 217, 132, 0.38)');
       } else if (engine.state.skills.rudolphTurbo.active > 0) {
@@ -261,7 +265,7 @@ export class SantidleRenderer {
       if (engine.phase === 'recovering') {
         ctx.globalAlpha = 0.62 + Math.sin(this.time * 14) * 0.2;
       }
-      this._drawSprite(ctx, 'santa', sx, groundY - bob, unitSize, tilt, engine.santaHitFlash, 1 / sqY, sqY);
+      this._drawSprite(ctx, engine.getSantaSpriteKey(), sx, groundY - bob, unitSize, tilt, engine.santaHitFlash, 1 / sqY, sqY);
       ctx.restore();
 
       // Frost Shield crystalline energy dome around Santa
@@ -317,7 +321,7 @@ export class SantidleRenderer {
           ex,
           groundY - hoverLift - eSize * 0.45,
           eSize * 0.72,
-          en.charging ? 'rgba(255, 110, 64, 0.42)' : 'rgba(220, 52, 60, 0.25)'
+          en.isRaid ? 'rgba(255, 217, 132, 0.44)' : en.charging ? 'rgba(255, 110, 64, 0.42)' : 'rgba(220, 52, 60, 0.25)'
         );
       }
 
@@ -351,7 +355,8 @@ export class SantidleRenderer {
 
       if (engine.bossBannerTimer <= 0.25) {
         const hudY = Math.max(hudSafeTop + 18, groundY - hoverLift - eSize - 26);
-        this._drawEnemyHud(ctx, en, ex, hudY, w);
+        const timerSec = en.isRaid ? engine.raidTimer : en.isBoss ? engine.bossTimer : 0;
+        this._drawEnemyHud(ctx, en, ex, hudY, w, timerSec);
       }
     }
 
@@ -395,7 +400,7 @@ export class SantidleRenderer {
       ctx.restore();
     }
 
-    // 15. Flying Projectiles (Gifts, Rain Gifts, Snowballs, Elf Stars, Polar Frost Waves)
+    // 15. Flying Projectiles (Gifts, Rain Gifts, Snowballs, Elf Stars, Archmage Meteors, Polar Frost Waves)
     for (const p of engine.projectiles) {
       if (p.delay && p.delay > 0) continue;
       const px = p.x * w;
@@ -423,6 +428,15 @@ export class SantidleRenderer {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
+      } else if (p.type === 'meteorStar') {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(this.time * 12);
+        ctx.shadowColor = '#a78bfa';
+        ctx.shadowBlur = 16;
+        this._drawStar(ctx, 0, 0, 14, '#e9d5ff');
+        this._drawStar(ctx, 0, 0, 8, '#fbbf24');
         ctx.restore();
       } else if (p.type === 'starBolt') {
         ctx.save();
@@ -740,16 +754,17 @@ export class SantidleRenderer {
     ctx.restore();
   }
 
-  _drawEnemyHud(ctx, enemy, x, y, canvasW) {
-    const barW = enemy.isBoss ? Math.min(182, canvasW * 0.48) : Math.min(132, canvasW * 0.36);
+  _drawEnemyHud(ctx, enemy, x, y, canvasW, timerSec = 0) {
+    const barW = enemy.isBoss ? Math.min(188, canvasW * 0.5) : Math.min(132, canvasW * 0.36);
     const barH = enemy.isBoss ? 10 : 8;
     const clampedX = Math.max(barW / 2 + 10, Math.min(canvasW - barW / 2 - 10, x));
     const ratio = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
 
     ctx.save();
-    const prefix = enemy.isBoss ? '👑 ' : '';
+    const prefix = enemy.isRaid ? '🎊 ' : enemy.isBoss ? '👑 ' : '';
     const stunTag = enemy.stunTimer > 0 ? ' [ÉTOURDI]' : '';
-    const label = `${prefix}${enemy.name}${stunTag}`;
+    const timeTag = timerSec > 0 ? ` · ⏱️${Math.ceil(timerSec)}s` : '';
+    const label = `${prefix}${enemy.name}${stunTag}${timeTag}`;
     ctx.font = enemy.isBoss
       ? '700 12px "Fredoka", "Nunito", sans-serif'
       : '800 11px "Nunito", sans-serif';
@@ -757,7 +772,8 @@ export class SantidleRenderer {
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = 'rgba(6, 12, 24, 0.95)';
     ctx.strokeText(label, clampedX, y - 5);
-    ctx.fillStyle = enemy.stunTimer > 0 ? '#7dd3fc' : enemy.isBoss ? '#ffd984' : '#ffffff';
+    const urgent = !enemy.isRaid && timerSec > 0 && timerSec <= 8;
+    ctx.fillStyle = enemy.stunTimer > 0 ? '#7dd3fc' : urgent ? '#fb7185' : enemy.isBoss ? '#ffd984' : '#ffffff';
     ctx.fillText(label, clampedX, y - 5);
 
     const bx = clampedX - barW / 2;
@@ -768,7 +784,10 @@ export class SantidleRenderer {
 
     if (ratio > 0) {
       const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
-      if (enemy.isBoss) {
+      if (enemy.isRaid) {
+        grad.addColorStop(0, '#a855f7');
+        grad.addColorStop(1, '#fbbf24');
+      } else if (enemy.isBoss) {
         grad.addColorStop(0, '#dc2626');
         grad.addColorStop(1, '#f59e0b');
       } else {

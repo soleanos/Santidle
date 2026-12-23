@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Santidle v3 — Mobile RPG UI Controller, Tabbed Deck, Guided Quests,
-   Gift Chests, World Map/Bestiary & Installable PWA Controller
+   Santidle v4 — Mobile RPG UI Controller: Grand Sapin Magique, 6 Gear Slots,
+   3 Santa Class Evolutions, Pinata Raid, 14 Worlds/32 Bestiary, Share Card & PWA
    ========================================================================== */
 
 import {
@@ -10,7 +10,14 @@ import {
   SKILLS,
   RELICS,
   GEAR_SLOTS,
+  RARITIES,
   CHEST_GIFT_COST,
+  TREE_MAX_LEVEL,
+  CLASS_UNLOCK_LEVEL,
+  SANTA_CLASSES,
+  getTreeRarityWeights,
+  getHeroXpRequired,
+  getClassRank,
   getBiomeForStage,
   getTourNumber,
   formatNum,
@@ -18,6 +25,7 @@ import {
 import { FestiveAudio } from './audio.js';
 import { SantidleEngine } from './engine.js';
 import { SantidleRenderer } from './renderer.js';
+import { renderShareCard, buildShareSummaryText } from './share.js';
 
 const MODE_KEY = 'santidle_ui_mode';
 const TAB_KEY = 'santidle_active_tab';
@@ -107,8 +115,10 @@ const renderer = new SantidleRenderer(canvas, snowCanvas);
 
 const ui = {
   heroFrame: document.getElementById('hero-strip-frame'),
+  heroTitle: document.getElementById('ui-hero-title'),
   cp: document.getElementById('ui-cp'),
   gifts: document.getElementById('ui-gifts'),
+  bells: document.getElementById('ui-bells'),
   candy: document.getElementById('ui-candy'),
   stars: document.getElementById('ui-stars'),
   chipStars: document.getElementById('chip-stars'),
@@ -144,16 +154,43 @@ const ui = {
   questProg: document.getElementById('ui-quest-prog'),
   questReward: document.getElementById('ui-quest-reward'),
 
-  // Upgrade lists
+  // Grand Sapin Magique tab
+  treeHeroLvl: document.getElementById('ui-tree-hero-lvl'),
+  treeHeroXp: document.getElementById('ui-tree-hero-xp'),
+  treeXpFill: document.getElementById('ui-tree-xp-fill'),
+  treeShrine: document.getElementById('ui-tree-shrine'),
+  treeLvl: document.getElementById('ui-tree-lvl'),
+  treeBells: document.getElementById('ui-tree-bells'),
+  treeRates: document.getElementById('ui-tree-rates'),
+  pullTreeBtn: document.getElementById('btn-pull-tree'),
+  autoTreeBtn: document.getElementById('btn-auto-tree'),
+  upgradeTreeBtn: document.getElementById('btn-upgrade-tree'),
+  treeUpgLabel: document.getElementById('ui-tree-upg-label'),
+  treeUpgCost: document.getElementById('ui-tree-upg-cost'),
+  treePullsCount: document.getElementById('ui-tree-pulls-count'),
+  lootCompare: document.getElementById('ui-loot-compare'),
+  compareDelta: document.getElementById('ui-compare-delta'),
+  compareOld: document.getElementById('ui-compare-old'),
+  compareNew: document.getElementById('ui-compare-new'),
+  equipGearBtn: document.getElementById('btn-equip-gear'),
+  recycleGearBtn: document.getElementById('btn-recycle-gear'),
+  gearGrid: document.getElementById('ui-gear-grid'),
+
+  // Class Evolutions & Upgrade lists
+  classStatus: document.getElementById('ui-class-status'),
+  classGrid: document.getElementById('ui-class-grid'),
   heroUpgradesList: document.getElementById('hero-upgrades-list'),
   teamUpgradesList: document.getElementById('team-upgrades-list'),
 
-  // Bag / Hotte tab
+  // Bag / Hotte tab (Raid + Chests + Prestige + Relics)
+  raidBanner: document.getElementById('ui-raid-banner'),
+  startRaidBtn: document.getElementById('btn-start-raid'),
+  raidBtnTxt: document.getElementById('ui-raid-btn-txt'),
+  raidBtnSub: document.getElementById('ui-raid-btn-sub'),
   chestBanner: document.getElementById('ui-chest-banner'),
   chestCost: document.getElementById('ui-chest-cost'),
   chestResult: document.getElementById('ui-chest-result'),
   openChestBtn: document.getElementById('btn-open-chest'),
-  gearGrid: document.getElementById('ui-gear-grid'),
   relicsList: document.getElementById('ui-relics-list'),
   prestigeInfo: document.getElementById('ui-prestige-info'),
   prestigeBtn: document.getElementById('btn-prestige'),
@@ -167,11 +204,13 @@ const ui = {
   // Tabs & Notification dots
   navTabs: Array.from(document.querySelectorAll('.nav-tab')),
   tabPanels: {
+    tree: document.getElementById('panel-tree'),
     hero: document.getElementById('panel-hero'),
     team: document.getElementById('panel-team'),
     bag: document.getElementById('panel-bag'),
     world: document.getElementById('panel-world'),
   },
+  dotTree: document.getElementById('dot-tree'),
   dotHero: document.getElementById('dot-hero'),
   dotTeam: document.getElementById('dot-team'),
   dotBag: document.getElementById('dot-bag'),
@@ -188,6 +227,15 @@ const ui = {
   soundOffIcon: document.getElementById('icon-sound-off'),
   autoCastBtn: document.getElementById('btn-autocast'),
   fullscreenBtn: document.getElementById('btn-fullscreen'),
+
+  // Viral Share Card Modal
+  shareBtn: document.getElementById('btn-share'),
+  shareDialog: document.getElementById('dialog-share'),
+  shareCanvas: document.getElementById('share-card-canvas'),
+  downloadCardBtn: document.getElementById('btn-download-card'),
+  nativeShareBtn: document.getElementById('btn-native-share'),
+  copyScoreBtn: document.getElementById('btn-copy-score'),
+  shareFeedback: document.getElementById('ui-share-feedback'),
 
   // PWA Install UI
   installAppBtn: document.getElementById('btn-install-app'),
@@ -218,11 +266,12 @@ const ui = {
   multBtns: Array.from(document.querySelectorAll('.mult-btn')),
 };
 
+setupModalDialog(ui.shareDialog);
 setupModalDialog(ui.installDialog);
 setupModalDialog(ui.settingsDialog);
 
 /* --------------------------------------------------------------------------
-   Build Upgrade & Companion Cards Dynamically from UPGRADES
+   Build Upgrade, Companion & Santa Class Cards Dynamically
    -------------------------------------------------------------------------- */
 
 function buildUpgradeCards() {
@@ -272,11 +321,46 @@ function buildUpgradeCards() {
 
 buildUpgradeCards();
 
+function renderClassCards() {
+  const s = engine.state;
+  const unlocked = (s.heroLevel || 1) >= CLASS_UNLOCK_LEVEL;
+  const rank = getClassRank(s.heroLevel || 1);
+  ui.classStatus.textContent = unlocked
+    ? `Rang ${['', 'I', 'II', 'III'][rank]} actif`
+    : `Héros Niv. ${s.heroLevel || 1} / ${CLASS_UNLOCK_LEVEL}`;
+
+  ui.classGrid.innerHTML = '';
+  for (const clsId of ['paladin', 'archmage', 'tamer']) {
+    const def = SANTA_CLASSES[clsId];
+    const isSel = s.heroClass === clsId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `class-card ${isSel ? 'is-selected' : ''}`;
+    btn.disabled = !unlocked;
+    btn.dataset.classId = clsId;
+    btn.innerHTML = `
+      <img src="./assets/${def.sprite}.webp" alt="${def.name}" width="46" height="46" loading="lazy">
+      <strong class="class-card-name">${def.badge} ${def.name}</strong>
+      <span class="class-card-desc">${def.desc}</span>
+    `;
+    ui.classGrid.appendChild(btn);
+  }
+}
+
+ui.classGrid.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-class-id]');
+  if (!btn || btn.disabled) return;
+  if (engine.selectHeroClass(btn.dataset.classId)) {
+    renderClassCards();
+    syncUi();
+  }
+});
+
 /* --------------------------------------------------------------------------
-   Mobile Bottom Tab Navigation
+   Mobile Bottom Tab Navigation (5 Tabs)
    -------------------------------------------------------------------------- */
 
-let activeTab = 'hero';
+let activeTab = 'tree';
 
 function setActiveTab(tabId, playSound = false) {
   if (!ui.tabPanels[tabId]) return;
@@ -294,7 +378,11 @@ function setActiveTab(tabId, playSound = false) {
     panel.classList.toggle('is-active', show);
   }
 
-  if (tabId === 'bag') {
+  if (tabId === 'tree') {
+    renderTreeTab();
+  } else if (tabId === 'hero') {
+    renderClassCards();
+  } else if (tabId === 'bag') {
     engine.unseenRelics = false;
     renderBagTab();
   } else if (tabId === 'world') {
@@ -317,10 +405,187 @@ try {
 } catch {}
 
 /* --------------------------------------------------------------------------
-   Bag Tab (Chests, 4 Gear Slots, Prestige, 10 Relics)
+   Grand Sapin Magique Tab (Gacha Shrine, Loot Comparison & 6 Gear Slots)
+   -------------------------------------------------------------------------- */
+
+function renderTreeTab() {
+  const s = engine.state;
+  const heroLvl = s.heroLevel || 1;
+  const xpReq = getHeroXpRequired(heroLvl);
+  const xpPct = Math.min(100, ((s.heroXp || 0) / xpReq) * 100);
+  const clsDef = SANTA_CLASSES[s.heroClass] || SANTA_CLASSES.novice;
+
+  ui.treeHeroLvl.textContent = `${clsDef.badge} ${engine.getHeroTitle()} · Niv. ${heroLvl}`;
+  ui.treeHeroXp.textContent = `${formatNum(s.heroXp || 0)} / ${formatNum(xpReq)} XP`;
+  ui.treeXpFill.style.width = `${xpPct.toFixed(1)}%`;
+
+  const treeLvl = s.treeLevel || 1;
+  ui.treeLvl.textContent = `Sapin Niv. ${treeLvl}`;
+  ui.treeBells.textContent = formatNum(s.bellsCurrency || 0);
+  ui.treePullsCount.textContent = `${formatNum(s.totalTreePulls || 0)} tirages`;
+
+  // Drop-rate chips
+  const weights = getTreeRarityWeights(treeLvl);
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  ui.treeRates.innerHTML = RARITIES.map((r, i) => {
+    if (weights[i] <= 0) return '';
+    const pct = ((weights[i] / totalW) * 100).toFixed(weights[i] < 2 ? 1 : 0);
+    return `<span class="rate-chip" style="color:${r.color}">${r.label} ${pct}%</span>`;
+  }).join('');
+
+  ui.pullTreeBtn.disabled = !engine.canPullMagicTree();
+  ui.autoTreeBtn.setAttribute('aria-pressed', String(Boolean(s.autoTree)));
+
+  if (treeLvl >= TREE_MAX_LEVEL) {
+    ui.upgradeTreeBtn.disabled = true;
+    ui.treeUpgLabel.textContent = 'Sapin MAX';
+    ui.treeUpgCost.textContent = 'Niv. 15';
+  } else {
+    const upgCost = engine.getMagicTreeUpgradeCost();
+    ui.upgradeTreeBtn.disabled = s.candy < upgCost;
+    ui.treeUpgLabel.textContent = `Sapin Niv.${treeLvl + 1}`;
+    ui.treeUpgCost.textContent = formatNum(upgCost);
+  }
+
+  // Pending Loot Comparison Card
+  const pending = s.pendingGear;
+  if (pending) {
+    const slotDef = GEAR_SLOTS[pending.slotKey];
+    const current = s.gear[pending.slotKey];
+    ui.lootCompare.hidden = false;
+
+    const delta = pending.cpDelta || 0;
+    ui.compareDelta.textContent = delta >= 0 ? `▲ +${formatNum(delta)} ⚡` : `▼ ${formatNum(delta)} ⚡`;
+    ui.compareDelta.classList.toggle('is-down', delta < 0);
+
+    if (current) {
+      ui.compareOld.style.borderColor = current.rarityColor;
+      ui.compareOld.innerHTML = `
+        <img src="./assets/${slotDef.sprite}.webp" alt="" width="34" height="34">
+        <div class="loot-col-meta">
+          <span class="loot-col-tag">Équipé · ${current.rarityLabel}</span>
+          <strong class="loot-col-name">${current.name}</strong>
+          <span class="loot-col-stat">+${Math.round(current.bonus * 100)}% ${slotDef.statLabel}</span>
+        </div>
+      `;
+    } else {
+      ui.compareOld.style.borderColor = 'rgba(255,255,255,0.12)';
+      ui.compareOld.innerHTML = `
+        <img src="./assets/${slotDef.sprite}.webp" alt="" width="34" height="34" style="opacity:0.3">
+        <div class="loot-col-meta">
+          <span class="loot-col-tag">${slotDef.label}</span>
+          <strong class="loot-col-name" style="color:var(--text-muted)">Emplacement vide</strong>
+          <span class="loot-col-stat">+0% ${slotDef.statLabel}</span>
+        </div>
+      `;
+    }
+
+    ui.compareNew.style.borderColor = pending.rarityColor;
+    ui.compareNew.innerHTML = `
+      <img src="./assets/${slotDef.sprite}.webp" alt="" width="34" height="34">
+      <div class="loot-col-meta">
+        <span class="loot-col-tag" style="color:${pending.rarityColor}">Nouveau · ${pending.rarityLabel}</span>
+        <strong class="loot-col-name">${pending.name}</strong>
+        <span class="loot-col-stat">+${Math.round(pending.bonus * 100)}% ${slotDef.statLabel}</span>
+      </div>
+    `;
+  } else {
+    ui.lootCompare.hidden = true;
+  }
+
+  // 6 Pixel-Art Gear Slots
+  ui.gearGrid.innerHTML = '';
+  for (const [slotKey, def] of Object.entries(GEAR_SLOTS)) {
+    const item = s.gear[slotKey];
+    const card = document.createElement('div');
+    card.className = 'gear-card gear-card--v4';
+    if (item) {
+      card.style.borderColor = item.rarityColor;
+      card.innerHTML = `
+        <img src="./assets/${def.sprite}.webp" alt="${def.label}" width="34" height="34" class="gear-card-icon" loading="lazy">
+        <div class="gear-card-meta">
+          <div class="gear-card-top">
+            <span class="gear-slot-label">${def.label}</span>
+            <span class="gear-rarity" style="color:${item.rarityColor}">${item.rarityLabel}</span>
+          </div>
+          <strong class="gear-item-name">${item.name}</strong>
+          <span class="gear-item-bonus">+${Math.round(item.bonus * 100)}% ${def.statLabel}</span>
+        </div>
+      `;
+    } else {
+      card.innerHTML = `
+        <img src="./assets/${def.sprite}.webp" alt="${def.label}" width="34" height="34" class="gear-card-icon is-empty" loading="lazy">
+        <div class="gear-card-meta">
+          <div class="gear-card-top">
+            <span class="gear-slot-label">${def.label}</span>
+            <span class="gear-rarity" style="color:var(--text-muted)">Vide</span>
+          </div>
+          <strong class="gear-item-name" style="color:var(--text-muted)">Secouez le Sapin</strong>
+          <span class="gear-item-bonus" style="color:var(--text-muted)">+0% ${def.statLabel}</span>
+        </div>
+      `;
+    }
+    ui.gearGrid.appendChild(card);
+  }
+}
+
+ui.pullTreeBtn.addEventListener('click', () => {
+  if (engine.pullMagicTree(false)) {
+    ui.treeShrine.classList.remove('is-shaking');
+    void ui.treeShrine.offsetWidth;
+    ui.treeShrine.classList.add('is-shaking');
+    renderTreeTab();
+    syncUi();
+  }
+});
+
+ui.autoTreeBtn.addEventListener('click', () => {
+  engine.state.autoTree = !engine.state.autoTree;
+  engine.save();
+  renderTreeTab();
+});
+
+ui.upgradeTreeBtn.addEventListener('click', () => {
+  if (engine.upgradeMagicTree()) {
+    renderTreeTab();
+    syncUi();
+  }
+});
+
+ui.equipGearBtn.addEventListener('click', () => {
+  if (engine.equipPendingGear()) {
+    renderTreeTab();
+    syncUi();
+  }
+});
+
+ui.recycleGearBtn.addEventListener('click', () => {
+  if (engine.recyclePendingGear()) {
+    renderTreeTab();
+    syncUi();
+  }
+});
+
+/* --------------------------------------------------------------------------
+   Bag Tab (Pinata Raid Express, Chests, Prestige, 12 Relics)
    -------------------------------------------------------------------------- */
 
 function renderBagTab() {
+  // Pinata Raid Express status
+  const canRaid = engine.canStartPinataRaid();
+  ui.raidBanner.classList.toggle('is-ready', canRaid);
+  ui.startRaidBtn.disabled = !canRaid;
+  if (engine.raidActive) {
+    ui.raidBtnTxt.textContent = 'En cours !';
+    ui.raidBtnSub.textContent = `⏱️ ${Math.ceil(engine.raidTimer)}s`;
+  } else if ((engine.state.raidCooldown || 0) > 0) {
+    ui.raidBtnTxt.textContent = 'Recharge';
+    ui.raidBtnSub.textContent = `${Math.ceil(engine.state.raidCooldown)}s`;
+  } else {
+    ui.raidBtnTxt.textContent = 'Lancer';
+    ui.raidBtnSub.textContent = '18s Rush';
+  }
+
   const canChest = engine.canOpenGiftChest();
   ui.chestBanner.classList.toggle('is-ready', canChest);
   ui.openChestBtn.disabled = !canChest;
@@ -331,52 +596,23 @@ function renderBagTab() {
     ui.chestResult.hidden = false;
     if (res.upgraded) {
       ui.chestResult.style.color = res.item.rarityColor;
-      ui.chestResult.textContent = `✨ Dernier coffre : ${res.slotDef.emoji} ${res.item.name} (${res.item.rarityLabel}, +${Math.round(res.item.bonus * 100)}%)`;
+      ui.chestResult.textContent = `✨ Dernier coffre : ${res.slotDef.emoji} ${res.item.name} (${res.item.rarityLabel}) +3 🔔`;
     } else {
       ui.chestResult.style.color = '#ffd984';
-      ui.chestResult.textContent = `♻️ Doublon ${res.item.rarityLabel} recyclé → +${formatNum(res.salvageCandy)} 🍬`;
+      ui.chestResult.textContent = `♻️ Doublon recyclé → +${formatNum(res.salvageCandy)} 🍬 & +3 🔔`;
     }
   } else {
     ui.chestResult.hidden = true;
-  }
-
-  // 4 Gear Slots
-  ui.gearGrid.innerHTML = '';
-  for (const [slotKey, def] of Object.entries(GEAR_SLOTS)) {
-    const item = engine.state.gear[slotKey];
-    const card = document.createElement('div');
-    card.className = 'gear-card';
-    if (item) {
-      card.style.borderColor = item.rarityColor;
-      card.innerHTML = `
-        <div class="gear-card-top">
-          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
-          <span class="gear-rarity" style="color:${item.rarityColor}">${item.rarityLabel}</span>
-        </div>
-        <strong class="gear-item-name">${item.name}</strong>
-        <span class="gear-item-bonus">+${Math.round(item.bonus * 100)}% ${def.statLabel}</span>
-      `;
-    } else {
-      card.innerHTML = `
-        <div class="gear-card-top">
-          <span class="gear-slot-label">${def.emoji} ${def.label}</span>
-          <span class="gear-rarity" style="color:var(--text-muted)">Vide</span>
-        </div>
-        <strong class="gear-item-name" style="color:var(--text-muted)">Ouvrez un Coffre</strong>
-        <span class="gear-item-bonus" style="color:var(--text-muted)">ou vainquez un Boss</span>
-      `;
-    }
-    ui.gearGrid.appendChild(card);
   }
 
   // Prestige
   const pending = engine.getPendingPrestigeStars();
   const currentStars = engine.state.stars;
   ui.prestigeInfo.innerHTML = `Étoiles : <strong>${currentStars} ★</strong> (Bonus +${currentStars * 25}%)`;
-  ui.prestigeBtn.disabled = pending <= 0;
+  ui.prestigeBtn.disabled = pending <= 0 || engine.raidActive;
   ui.prestigeBtn.textContent = pending > 0 ? `Prestige (+${pending} ★)` : 'Niv. 5 requis';
 
-  // 10 Relics
+  // 12 Relics
   ui.relicsList.innerHTML = '';
   for (const r of RELICS) {
     const unlocked = engine.state.unlockedRelics.includes(r.id);
@@ -394,6 +630,13 @@ function renderBagTab() {
   }
 }
 
+ui.startRaidBtn.addEventListener('click', () => {
+  if (engine.startPinataRaid()) {
+    renderBagTab();
+    syncUi();
+  }
+});
+
 ui.openChestBtn.addEventListener('click', () => {
   const res = engine.openGiftChest();
   if (res) {
@@ -410,7 +653,7 @@ ui.prestigeBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   World Map (8 Biomes) & Bestiary (19 Creatures)
+   World Map (14 Biomes) & Bestiary (32 Creatures & Bosses)
    -------------------------------------------------------------------------- */
 
 let lastWorldRenderSig = '';
@@ -456,17 +699,72 @@ function renderWorldTab() {
   for (const [key, def] of enemyEntries) {
     const seen = discovered.includes(key);
     const card = document.createElement('article');
-    card.className = `bestiary-card ${def.isBoss ? 'is-boss' : ''} ${!seen ? 'is-locked' : ''}`;
+    card.className = `bestiary-card ${def.isBoss || def.isRaid ? 'is-boss' : ''} ${!seen ? 'is-locked' : ''}`;
+    const tag = def.isRaid ? '🎊 Raid' : def.isBoss ? '👑 Boss' : 'Ennemi';
     card.innerHTML = `
       <div class="bestiary-sprite-wrap">
         <img src="./assets/${def.sprite}.webp" alt="${seen ? def.name : 'Ennemi inconnu'}" loading="lazy">
       </div>
       <strong class="bestiary-name">${seen ? def.name : '???'}</strong>
-      <span class="bestiary-tag">${def.isBoss ? '👑 Boss' : 'Ennemi'}</span>
+      <span class="bestiary-tag">${tag}</span>
     `;
     ui.bestiaryGrid.appendChild(card);
   }
 }
+
+/* --------------------------------------------------------------------------
+   Viral Collector Trading Card Modal (PNG Download / Web Share / Copy)
+   -------------------------------------------------------------------------- */
+
+ui.shareBtn.addEventListener('click', () => {
+  renderShareCard(ui.shareCanvas, engine, renderer.images);
+  ui.shareFeedback.textContent = '';
+  ui.shareDialog.showModal();
+});
+
+ui.downloadCardBtn.addEventListener('click', () => {
+  renderShareCard(ui.shareCanvas, engine, renderer.images);
+  const link = document.createElement('a');
+  link.download = `santidle-carte-niv${engine.state.bestStage}.png`;
+  link.href = ui.shareCanvas.toDataURL('image/png');
+  link.click();
+  ui.shareFeedback.textContent = '✅ Carte PNG téléchargée !';
+});
+
+ui.nativeShareBtn.addEventListener('click', async () => {
+  renderShareCard(ui.shareCanvas, engine, renderer.images);
+  const text = buildShareSummaryText(engine);
+  try {
+    const blob = await new Promise((r) => ui.shareCanvas.toBlob(r, 'image/png'));
+    const file = blob ? new File([blob], 'santidle-carte.png', { type: 'image/png' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: 'Ma Carte Santidle', text, files: [file] });
+      ui.shareFeedback.textContent = '✨ Carte partagée !';
+      return;
+    }
+    if (navigator.share) {
+      await navigator.share({ title: 'Santidle — RPG de Noël', text, url: 'https://soleanos.github.io/Santidle/' });
+      ui.shareFeedback.textContent = '✨ Lien partagé !';
+      return;
+    }
+  } catch {}
+  try {
+    await navigator.clipboard.writeText(text);
+    ui.shareFeedback.textContent = '📋 Résumé copié dans le presse-papiers !';
+  } catch {
+    ui.shareFeedback.textContent = 'Téléchargez le PNG ci-dessus pour le partager !';
+  }
+});
+
+ui.copyScoreBtn.addEventListener('click', async () => {
+  const text = buildShareSummaryText(engine);
+  try {
+    await navigator.clipboard.writeText(text);
+    ui.shareFeedback.textContent = '📋 Score & lien copiés !';
+  } catch {
+    ui.shareFeedback.textContent = text;
+  }
+});
 
 /* --------------------------------------------------------------------------
    Installable PWA Controller (Android Native Prompt + iOS Guide + SW)
@@ -700,7 +998,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (ui.installDialog.open || ui.settingsDialog.open) return;
+  if (ui.shareDialog.open || ui.installDialog.open || ui.settingsDialog.open) return;
   if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
   if (e.code === 'Space') {
@@ -722,6 +1020,7 @@ window.addEventListener('keydown', (e) => {
 /* Quest Claim */
 ui.questBtn.addEventListener('click', () => {
   if (engine.claimCurrentQuest()) {
+    if (activeTab === 'tree') renderTreeTab();
     if (activeTab === 'bag') renderBagTab();
     syncUi();
   }
@@ -772,7 +1071,7 @@ function renderSettingsDialog() {
   ui.statBestStage.textContent = String(engine.state.bestStage);
   ui.statKills.textContent = formatNum(engine.state.totalKills);
   ui.statTotalGifts.textContent = formatNum(engine.state.totalGiftsDelivered);
-  ui.statChests.textContent = formatNum(engine.state.chestsOpened || 0);
+  ui.statChests.textContent = formatNum(engine.state.totalTreePulls || 0);
   ui.statBreaks.textContent = formatNum(engine.state.bossesBroken || 0);
   ui.statSleighs.textContent = formatNum(engine.state.sleighsCaught || 0);
   ui.statBestiary.textContent = `${(engine.state.discoveredEnemies || []).length} / ${Object.keys(ENEMY_TYPES).length}`;
@@ -808,9 +1107,13 @@ ui.resetSaveBtn.addEventListener('click', () => {
   resetArmed = false;
   engine.resetSave();
   lastWorldRenderSig = '';
+  lastTreeSig = '';
+  lastBagSig = '';
   renderSettingsDialog();
-  if (activeTab === 'bag') renderBagTab();
-  if (activeTab === 'world') renderWorldTab();
+  renderTreeTab();
+  renderClassCards();
+  renderBagTab();
+  renderWorldTab();
   syncAutoCastButton();
   syncUi();
   closeDialogSmoothly(ui.settingsDialog);
@@ -820,6 +1123,8 @@ ui.resetSaveBtn.addEventListener('click', () => {
    HUD Synchronization (~10 Hz)
    -------------------------------------------------------------------------- */
 
+let lastTreeSig = '';
+let lastClassSig = '';
 let lastBagSig = '';
 
 function syncUi() {
@@ -830,15 +1135,23 @@ function syncUi() {
 
   ui.heroFrame.classList.toggle('is-fever', engine.feverActive > 0);
 
+  if (ui.heroTitle) {
+    ui.heroTitle.textContent = `${engine.getHeroTitle()} · Niv.${s.heroLevel || 1}`;
+  }
   ui.cp.textContent = formatNum(st.combatPower);
   ui.gifts.textContent = formatNum(s.giftsDelivered);
+  ui.bells.textContent = formatNum(s.bellsCurrency || 0);
   ui.candy.textContent = formatNum(s.candy);
   ui.chipStars.hidden = s.stars <= 0;
   ui.stars.textContent = `${s.stars}`;
 
-  ui.stageNum.textContent = tour > 1 ? `Niv. ${s.stage} · T${tour}` : `Niv. ${s.stage}`;
-  ui.biomeName.textContent = biome.name;
-  ui.retryBossBtn.hidden = !s.farmingStage;
+  ui.stageNum.textContent = engine.raidActive
+    ? '🎊 RAID'
+    : tour > 1
+      ? `Niv. ${s.stage} · T${tour}`
+      : `Niv. ${s.stage}`;
+  ui.biomeName.textContent = engine.raidActive ? 'Roi Coffre-Pinata' : biome.name;
+  ui.retryBossBtn.hidden = !s.farmingStage || engine.raidActive;
 
   const activeStep = engine.phase === 'approach_house' || engine.phase === 'delivering' ? 5 : s.encounterIndex;
   for (let i = 0; i < ui.routeNodes.length; i++) {
@@ -884,7 +1197,7 @@ function syncUi() {
   ui.questBtn.classList.toggle('is-ready', q.completed);
   ui.questReward.textContent = q.completed
     ? '🎁 RÉCLAMER !'
-    : `+${formatNum(q.rewardCandy)} 🍬 +${q.rewardGifts} 🎁`;
+    : `+${formatNum(q.rewardCandy)} 🍬 +${q.rewardBells || 2} 🔔`;
 
   // Toast
   if (engine.toastTimer > 0 && engine.toastMessage) {
@@ -959,14 +1272,33 @@ function syncUi() {
   }
 
   // Bottom Nav Notification Dots
-  ui.dotHero.hidden = !engine.hasAffordableInCategory('hero');
+  const treeAlert = engine.canPullMagicTree() || Boolean(s.pendingGear) || engine.canUpgradeMagicTree();
+  ui.dotTree.hidden = !treeAlert;
+  const classReady = (s.heroLevel || 1) >= CLASS_UNLOCK_LEVEL && s.heroClass === 'novice';
+  ui.dotHero.hidden = !(engine.hasAffordableInCategory('hero') || classReady);
   ui.dotTeam.hidden = !engine.hasAffordableInCategory('team');
-  const bagAlert = engine.canOpenGiftChest() || engine.unseenRelics || engine.getPendingPrestigeStars() > 0;
+  const bagAlert =
+    engine.canStartPinataRaid() ||
+    engine.canOpenGiftChest() ||
+    engine.unseenRelics ||
+    engine.getPendingPrestigeStars() > 0;
   ui.dotBag.hidden = !bagAlert;
 
-  // Keep active Bag or World tab reactive
-  if (activeTab === 'bag') {
-    const bagSig = `${s.giftsDelivered}|${s.stars}|${s.stage}|${s.unlockedRelics.length}|${engine.lastChestResult?.ts || 0}`;
+  // Keep active tab reactive
+  if (activeTab === 'tree') {
+    const treeSig = `${s.bellsCurrency}|${s.treeLevel}|${s.totalTreePulls}|${s.heroLevel}|${s.heroXp}|${s.autoTree}|${Boolean(s.pendingGear)}|${engine.canUpgradeMagicTree()}`;
+    if (treeSig !== lastTreeSig) {
+      lastTreeSig = treeSig;
+      renderTreeTab();
+    }
+  } else if (activeTab === 'hero') {
+    const clsSig = `${s.heroLevel}|${s.heroClass}`;
+    if (clsSig !== lastClassSig) {
+      lastClassSig = clsSig;
+      renderClassCards();
+    }
+  } else if (activeTab === 'bag') {
+    const bagSig = `${s.giftsDelivered}|${s.stars}|${s.stage}|${s.unlockedRelics.length}|${engine.raidActive}|${Math.ceil(engine.raidTimer)}|${Math.ceil(s.raidCooldown || 0)}|${engine.lastChestResult?.ts || 0}`;
     if (bagSig !== lastBagSig) {
       lastBagSig = bagSig;
       renderBagTab();
@@ -1001,6 +1333,8 @@ function tick(now) {
 }
 
 renderer.loadAssets().then(() => {
+  renderTreeTab();
+  renderClassCards();
   renderBagTab();
   renderWorldTab();
   syncUi();
