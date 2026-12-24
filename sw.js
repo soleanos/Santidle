@@ -2,14 +2,14 @@
    Santidle v4 — Offline-Capable Service Worker (PWA Installability)
    ========================================================================== */
 
-const CACHE_NAME = 'santidle-v5.0';
+const CACHE_NAME = 'santidle-v6.0';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=5.0',
+  './styles.css?v=6.0',
   './manifest.webmanifest',
-  './js/main.js?v=5.0',
+  './js/main.js?v=6.0',
   './js/engine.js',
   './js/renderer.js',
   './js/data.js',
@@ -54,6 +54,10 @@ const APP_SHELL = [
   './assets/bg_sky_highway.webp',
   './assets/bg_night_market.webp',
   './assets/bg_celestial.webp',
+  './assets/bg_ginger_citadel.webp',
+  './assets/bg_crystal_abyss.webp',
+  './assets/bg_clockwork_tower.webp',
+  './assets/bg_aurora_throne.webp',
   './assets/enemy_snowman.webp',
   './assets/enemy_penguin.webp',
   './assets/enemy_frost_wolf.webp',
@@ -71,6 +75,10 @@ const APP_SHELL = [
   './assets/enemy_storm_imp.webp',
   './assets/enemy_evil_ornament.webp',
   './assets/enemy_star_knight.webp',
+  './assets/enemy_caramel_slime.webp',
+  './assets/enemy_abyss_wisp.webp',
+  './assets/enemy_clockwork_knight.webp',
+  './assets/enemy_aurora_phoenix.webp',
   './assets/enemy_ice_queen.webp',
   './assets/enemy_krampus.webp',
   './assets/enemy_boss_conductor.webp',
@@ -82,6 +90,10 @@ const APP_SHELL = [
   './assets/enemy_boss_sky_pirate.webp',
   './assets/enemy_boss_evil_tree.webp',
   './assets/enemy_boss_krampus_eternal.webp',
+  './assets/enemy_boss_caramel_king.webp',
+  './assets/enemy_boss_abyss_leviathan.webp',
+  './assets/enemy_boss_chronos_owl.webp',
+  './assets/enemy_boss_aurora_emperor.webp',
   './assets/enemy_pinata.webp',
 ];
 

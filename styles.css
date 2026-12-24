@@ -3093,6 +3093,432 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
 }
 
+/* ==========================================================================
+   Santidle v6.0 — Live Random Event HUD Pill & Interactive Adventure Map
+   ========================================================================== */
+
+.event-live-pill {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(94%, 440px);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg var(--in-oklab), rgba(14, 21, 46, 0.94), rgba(34, 20, 56, 0.94));
+  border: 2px solid #fde047;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 191, 36, 0.25);
+  pointer-events: auto;
+  animation: eventPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes eventPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+.event-live-emoji {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.event-live-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.event-live-name {
+  font-family: var(--font-game);
+  font-size: 0.76rem;
+  color: #fff6c9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-live-desc {
+  font-size: 0.65rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-live-timer {
+  font-family: var(--font-game);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffe38f;
+  flex-shrink: 0;
+}
+
+/* Interactive Adventure Map Journey Header */
+.map-journey-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg var(--in-oklab), #1b2f58 0%, #151c3b 100%);
+  border: 2px solid rgba(247, 195, 72, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 190, 0.2), 0 4px 0 rgba(5, 9, 20, 0.8);
+}
+
+.map-journey-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.map-journey-title {
+  margin: 0;
+  font-family: var(--font-game);
+  font-size: 0.92rem;
+  color: #ffe38f;
+}
+
+.map-journey-sub {
+  margin: 2px 0 0;
+  font-size: 0.71rem;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.map-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #070d1c;
+  border: 1.5px solid rgba(255, 224, 150, 0.3);
+  overflow: hidden;
+}
+
+.map-progress-fill {
+  height: 100%;
+  width: 6%;
+  border-radius: 999px;
+  background: linear-gradient(90deg var(--in-oklab), #38bdf8 0%, #f5b942 60%, #5eead4 100%);
+  box-shadow: 0 0 10px rgba(245, 185, 66, 0.5);
+  transition: width 300ms ease;
+}
+
+/* Selected World Detail & Fast-Travel Card */
+.map-detail-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid rgba(247, 195, 72, 0.65);
+  box-shadow: 0 5px 0 rgba(5, 9, 20, 0.85), 0 8px 18px rgba(0, 0, 0, 0.4);
+  min-height: 112px;
+}
+
+.map-detail-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.map-detail-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 14, 30, 0.92) 0%, rgba(8, 14, 30, 0.72) 60%, rgba(8, 14, 30, 0.55) 100%);
+}
+
+.map-detail-body {
+  position: relative;
+  z-index: 1;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.map-detail-badge {
+  font-family: var(--font-game);
+  font-size: 0.72rem;
+  color: #ffe38f;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 14, 30, 0.78);
+  border: 1px solid rgba(247, 195, 72, 0.45);
+}
+
+.map-detail-status {
+  font-family: var(--font-game);
+  font-size: 0.7rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.map-detail-status.is-here {
+  background: rgba(22, 163, 74, 0.28);
+  border: 1.5px solid #4ade80;
+  color: #bbf7d0;
+}
+
+.map-detail-status.is-locked {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text-muted);
+}
+
+.map-travel-btn {
+  min-block-size: 30px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+}
+
+.map-detail-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-detail-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.map-detail-name {
+  margin: 0;
+  font-family: var(--font-game);
+  font-size: 0.98rem;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.map-detail-boss {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: #fde68a;
+}
+
+.map-detail-mobs {
+  margin: 2px 0 0;
+  font-size: 0.67rem;
+  color: var(--text-soft);
+}
+
+.map-detail-boss-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  padding: 3px;
+  background: rgba(8, 14, 30, 0.75);
+  border: 2px solid rgba(247, 195, 72, 0.6);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.map-detail-boss-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.map-detail-boss-thumb.is-locked img {
+  filter: brightness(0) opacity(0.5);
+}
+
+/* Winding Adventure Map Board (4 Chapters / 18 Nodes) */
+.adventure-map-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-chapter {
+  position: relative;
+  border-radius: 16px;
+  padding: 10px 10px 14px;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in oklab, var(--chap-color, #38bdf8) 18%, transparent), transparent 65%),
+    linear-gradient(180deg var(--in-oklab), #13203d 0%, #0b1326 100%);
+  border: 2px solid color-mix(in oklab, var(--chap-color, #38bdf8) 45%, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 0 rgba(5, 9, 20, 0.85);
+}
+
+.map-chapter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-game);
+  font-size: 0.74rem;
+  color: var(--chap-color, #ffe38f);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.map-trail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.map-trail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  bottom: 22px;
+  width: 4px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(247, 195, 72, 0.55) 0 8px,
+    transparent 8px 15px
+  );
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.map-node-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-left: calc((var(--node-x, 50%) - 50%) * 1.15);
+}
+
+.map-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg var(--in-oklab), #1e3159, #121f3d);
+  border: 2px solid rgba(255, 232, 175, 0.3);
+  color: var(--text-main);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(5, 9, 20, 0.85), 0 6px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 180ms var(--ease-spring), border-color 140ms ease;
+}
+
+.map-node:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.map-node.is-selected {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), 0 4px 0 rgba(5, 9, 20, 0.85);
+}
+
+.map-node.is-cleared {
+  border-color: rgba(245, 185, 66, 0.7);
+}
+
+.map-node.is-current {
+  border-color: #ffe38f;
+  background: linear-gradient(180deg var(--in-oklab), #4e340b, #2b1a04);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.55), 0 4px 0 #1f1102;
+}
+
+.map-node.is-locked {
+  opacity: 0.62;
+  filter: saturate(0.45);
+}
+
+.map-node-disc {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: visible;
+  border: 2px solid #f5b942;
+  background: #091224;
+  flex-shrink: 0;
+}
+
+.map-node-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.map-node.is-locked .map-node-art {
+  filter: brightness(0.45) grayscale(0.7);
+}
+
+.map-node-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.map-santa-pin {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffe38f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  animation: eventPulse 1.4s ease-in-out infinite;
+}
+
+.map-star-pin {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f5b942;
+  color: #361a00;
+  font-size: 0.68rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.map-node-label {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.map-node-stage {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #fde68a;
+  text-transform: uppercase;
+}
+
+.map-node-name {
+  font-family: var(--font-game);
+  font-size: 0.78rem;
+  color: #fff;
+}
+
 @media (max-width: 440px) {
   .gear-grid--six {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3104,19 +3530,25 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
     padding: 6px 6px;
     font-size: 0.76rem;
   }
+  .map-node-row {
+    padding-left: calc((var(--node-x, 50%) - 50%) * 0.65);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hud-fab--install,
   .quest-strip.is-ready,
   .chest-banner.is-ready .chest-img,
-  .tree-shrine.is-shaking .tree-shrine-img {
+  .tree-shrine.is-shaking .tree-shrine-img,
+  .event-live-pill,
+  .map-santa-pin {
     animation: none;
   }
   .rpg-3d-btn,
   .skill-orb,
   .nav-tab,
-  .hud-fab {
+  .hud-fab,
+  .map-node {
     transition: none;
   }
   dialog.modal-dialog,

@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./styles.css?v=5.0">
+  <link rel="stylesheet" href="./styles.css?v=6.0">
 </head>
 <body data-mode="standard">
   <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
@@ -209,6 +209,16 @@
               <button type="button" id="btn-drawer-toggle" class="drawer-toggle-pill" aria-expanded="false" aria-controls="rpg-deck">
                 Atelier
               </button>
+            </div>
+
+            <!-- Live Random North Pole Event Banner -->
+            <div class="event-live-pill" id="ui-event-pill" role="status" aria-live="polite" hidden>
+              <span class="event-live-emoji" id="ui-event-emoji" aria-hidden="true">❄️</span>
+              <div class="event-live-copy">
+                <strong class="event-live-name" id="ui-event-name">Événement</strong>
+                <span class="event-live-desc" id="ui-event-desc"></span>
+              </div>
+              <span class="event-live-timer" id="ui-event-timer">10s</span>
             </div>
           </header>
 
@@ -505,20 +515,32 @@
           </div>
         </div>
 
-        <!-- TAB 5: MONDES (14 BIOMES + BESTIAIRE 32 CRÉATURES) -->
+        <!-- TAB 5: MONDES (CARTE D'AVENTURE 18 MONDES + BESTIAIRE 40 CRÉATURES) -->
         <div class="tab-panel" id="panel-world" role="tabpanel" aria-labelledby="tab-world" hidden>
-          <div class="sub-block">
-            <div class="sub-block-head">
-              <h3 class="sub-block-title">Carte des 14 Mondes</h3>
-              <span class="sub-block-pill" id="ui-worlds-progress">1 / 14</span>
+          <!-- Journey Progress Overview -->
+          <div class="map-journey-banner">
+            <div class="map-journey-head">
+              <div>
+                <h3 class="map-journey-title">🗺️ Odyssée du Pôle Nord</h3>
+                <p class="map-journey-sub" id="ui-map-subtitle">Monde 1 / 18 · Acte I</p>
+              </div>
+              <span class="sub-block-pill" id="ui-worlds-progress">1 / 18</span>
             </div>
-            <div class="worlds-grid" id="ui-worlds-grid"></div>
+            <div class="map-progress-track">
+              <div class="map-progress-fill" id="ui-map-progress-fill"></div>
+            </div>
           </div>
+
+          <!-- Selected World Preview & Fast-Travel Card -->
+          <div class="map-detail-card" id="ui-world-detail"></div>
+
+          <!-- Interactive Winding Adventure Trail (18 Worlds / 4 Chapters) -->
+          <div class="adventure-map-board" id="ui-worlds-grid" aria-label="Carte de progression des 18 mondes"></div>
 
           <div class="sub-block">
             <div class="sub-block-head">
               <h3 class="sub-block-title">Bestiaire de Noël</h3>
-              <span class="sub-block-pill" id="ui-bestiary-progress">0 / 32</span>
+              <span class="sub-block-pill" id="ui-bestiary-progress">0 / 40</span>
             </div>
             <div class="bestiary-grid" id="ui-bestiary-grid"></div>
           </div>
@@ -707,6 +729,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./js/main.js?v=5.0"></script>
+  <script type="module" src="./js/main.js?v=6.0"></script>
 </body>
 </html>

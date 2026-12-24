@@ -5,6 +5,7 @@
 
 import {
   BIOMES,
+  WORLD_CHAPTERS,
   ENEMY_TYPES,
   UPGRADES,
   SKILLS,
@@ -146,6 +147,11 @@ const ui = {
 
   toast: document.getElementById('strip-toast'),
   canvasHint: document.getElementById('canvas-hint'),
+  eventPill: document.getElementById('ui-event-pill'),
+  eventEmoji: document.getElementById('ui-event-emoji'),
+  eventName: document.getElementById('ui-event-name'),
+  eventDesc: document.getElementById('ui-event-desc'),
+  eventTimer: document.getElementById('ui-event-timer'),
 
   // Quest Strip
   questBtn: document.getElementById('btn-quest-claim'),
@@ -199,6 +205,9 @@ const ui = {
   prestigeBtn: document.getElementById('btn-prestige'),
 
   // World & Bestiary tab
+  mapSubtitle: document.getElementById('ui-map-subtitle'),
+  mapProgressFill: document.getElementById('ui-map-progress-fill'),
+  worldDetail: document.getElementById('ui-world-detail'),
   worldsProgress: document.getElementById('ui-worlds-progress'),
   worldsGrid: document.getElementById('ui-worlds-grid'),
   bestiaryProgress: document.getElementById('ui-bestiary-progress'),
@@ -683,44 +692,128 @@ ui.prestigeBtn.addEventListener('click', () => {
 });
 
 /* --------------------------------------------------------------------------
-   World Map (14 Biomes) & Bestiary (32 Creatures & Bosses)
+   Interactive Adventure Map (18 Worlds / 4 Chapters) & Bestiary (40 Creatures)
    -------------------------------------------------------------------------- */
 
 let lastWorldRenderSig = '';
+let selectedMapIdx = null;
+
+function renderWorldDetailCard(idx) {
+  const b = BIOMES[idx] || BIOMES[0];
+  const tour = getTourNumber(engine.state.stage);
+  const currentBiomeIdx = (Math.max(1, engine.state.stage) - 1) % BIOMES.length;
+  const stageNum = (tour - 1) * BIOMES.length + idx + 1;
+  const targetStage = Math.min(engine.state.bestStage, idx + 1);
+  const isUnlocked = engine.state.bestStage >= idx + 1;
+  const isCleared = engine.state.bestStage > idx + 1;
+  const isCurrent = idx === currentBiomeIdx;
+  const bossDef = ENEMY_TYPES[b.boss];
+  const mobsText = b.enemies.map((k) => ENEMY_TYPES[k]?.name || k).join(' · ');
+
+  let actionHtml = '';
+  if (isCurrent) {
+    actionHtml = `<span class="map-detail-status is-here">📍 Position actuelle</span>`;
+  } else if (isUnlocked) {
+    actionHtml = `<button type="button" class="rpg-3d-btn rpg-3d-btn--gold map-travel-btn" data-travel-stage="${targetStage}">🧭 Voyager (Niv. ${targetStage})</button>`;
+  } else {
+    actionHtml = `<span class="map-detail-status is-locked">🔒 Débloqué au Niv. ${idx + 1}</span>`;
+  }
+
+  ui.worldDetail.innerHTML = `
+    <img src="./assets/${b.bgKey}.webp" alt="" class="map-detail-bg" loading="lazy">
+    <div class="map-detail-scrim"></div>
+    <div class="map-detail-body">
+      <div class="map-detail-top">
+        <span class="map-detail-badge">${b.badge} Monde ${idx + 1} / ${BIOMES.length}${isCleared ? ' · ★ Vaincu' : ''}</span>
+        ${actionHtml}
+      </div>
+      <div class="map-detail-main">
+        <div class="map-detail-copy">
+          <h4 class="map-detail-name">${b.name}</h4>
+          <p class="map-detail-boss">👑 Boss : <strong>${isUnlocked ? bossDef.name : '???'}</strong></p>
+          <p class="map-detail-mobs">${isUnlocked ? mobsText : 'Vainquez le monde précédent pour explorer cette zone.'}</p>
+        </div>
+        <div class="map-detail-boss-thumb ${isUnlocked ? '' : 'is-locked'}">
+          <img src="./assets/${bossDef.sprite}.webp" alt="${isUnlocked ? bossDef.name : 'Boss mystère'}" width="54" height="54" loading="lazy">
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 function renderWorldTab() {
   const best = engine.state.bestStage;
+  const tour = getTourNumber(engine.state.stage);
   const currentBiomeIdx = (Math.max(1, engine.state.stage) - 1) % BIOMES.length;
+  if (selectedMapIdx === null) selectedMapIdx = currentBiomeIdx;
   const discovered = engine.state.discoveredEnemies || [];
-  const sig = `${engine.state.stage}|${best}|${discovered.length}`;
+  const sig = `${engine.state.stage}|${best}|${discovered.length}|${selectedMapIdx}`;
   if (sig === lastWorldRenderSig && ui.worldsGrid.children.length > 0) return;
   lastWorldRenderSig = sig;
 
   const unlockedBiomes = Math.min(BIOMES.length, best);
+  const pct = Math.min(100, (unlockedBiomes / BIOMES.length) * 100);
   ui.worldsProgress.textContent = `${unlockedBiomes} / ${BIOMES.length}`;
+  ui.mapProgressFill.style.width = `${pct.toFixed(1)}%`;
+  const curChap = WORLD_CHAPTERS.find((c) => currentBiomeIdx >= c.range[0] && currentBiomeIdx < c.range[1]) || WORLD_CHAPTERS[0];
+  ui.mapSubtitle.textContent = `${curChap.title} · Monde ${currentBiomeIdx + 1}/${BIOMES.length}${tour > 1 ? ` · Tour ${tour}` : ''}`;
 
+  renderWorldDetailCard(selectedMapIdx);
+
+  // Winding S-curve offsets: left, center, right, center...
+  const zigOffsets = [16, 50, 84, 50];
   ui.worldsGrid.innerHTML = '';
-  BIOMES.forEach((b, idx) => {
-    const stageNum = idx + 1;
-    const isUnlocked = best >= stageNum;
-    const isCurrent = idx === currentBiomeIdx;
-    const bossDef = ENEMY_TYPES[b.boss];
 
-    const card = document.createElement('article');
-    card.className = `world-card ${isCurrent ? 'is-current' : ''} ${!isUnlocked ? 'is-locked' : ''}`;
-    card.innerHTML = `
-      <img src="./assets/${b.bgKey}.webp" alt="" class="world-card-bg" loading="lazy">
-      <div class="world-card-content">
-        <div class="world-card-top">
-          <span>${b.badge} Niv. ${stageNum}</span>
-          <span>${isCurrent ? '📍 Actif' : isUnlocked ? '✓ Débloqué' : '🔒'}</span>
+  for (const chap of WORLD_CHAPTERS) {
+    const section = document.createElement('section');
+    section.className = 'map-chapter';
+    section.style.setProperty('--chap-color', chap.color);
+
+    const head = document.createElement('div');
+    head.className = 'map-chapter-head';
+    head.innerHTML = `<span>${chap.title}</span><span>Mondes ${chap.range[0] + 1}–${chap.range[1]}</span>`;
+    section.appendChild(head);
+
+    const trail = document.createElement('div');
+    trail.className = 'map-trail';
+
+    for (let idx = chap.range[0]; idx < chap.range[1]; idx++) {
+      const b = BIOMES[idx];
+      if (!b) continue;
+      const stageNum = idx + 1;
+      const isUnlocked = best >= stageNum;
+      const isCleared = best > stageNum;
+      const isCurrent = idx === currentBiomeIdx;
+      const isSelected = idx === selectedMapIdx;
+      const xPos = zigOffsets[idx % zigOffsets.length];
+
+      const row = document.createElement('div');
+      row.className = 'map-node-row';
+      row.style.setProperty('--node-x', `${xPos}%`);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `map-node ${isCurrent ? 'is-current' : ''} ${isCleared ? 'is-cleared' : ''} ${!isUnlocked ? 'is-locked' : ''} ${isSelected ? 'is-selected' : ''}`;
+      btn.dataset.mapIdx = String(idx);
+      btn.innerHTML = `
+        <div class="map-node-disc">
+          <img src="./assets/${b.bgKey}.webp" alt="" class="map-node-art" loading="lazy">
+          <span class="map-node-num">${isUnlocked ? b.badge : '🔒'}</span>
+          ${isCurrent ? '<img src="./assets/hero_portrait.webp" alt="Père Noël ici" class="map-santa-pin">' : ''}
+          ${isCleared && !isCurrent ? '<span class="map-star-pin" aria-hidden="true">★</span>' : ''}
         </div>
-        <strong class="world-card-name">${b.name}</strong>
-        <span class="world-card-boss">👑 ${isUnlocked ? bossDef.name : '???'}</span>
-      </div>
-    `;
-    ui.worldsGrid.appendChild(card);
-  });
+        <div class="map-node-label">
+          <span class="map-node-stage">Niv. ${stageNum}</span>
+          <strong class="map-node-name">${b.shortName}</strong>
+        </div>
+      `;
+      row.appendChild(btn);
+      trail.appendChild(row);
+    }
+
+    section.appendChild(trail);
+    ui.worldsGrid.appendChild(section);
+  }
 
   const enemyEntries = Object.entries(ENEMY_TYPES);
   ui.bestiaryProgress.textContent = `${discovered.length} / ${enemyEntries.length}`;
@@ -741,6 +834,25 @@ function renderWorldTab() {
     ui.bestiaryGrid.appendChild(card);
   }
 }
+
+ui.worldsGrid.addEventListener('click', (e) => {
+  const node = e.target.closest('[data-map-idx]');
+  if (!node) return;
+  selectedMapIdx = Number(node.dataset.mapIdx);
+  lastWorldRenderSig = '';
+  renderWorldTab();
+});
+
+ui.worldDetail.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-travel-stage]');
+  if (!btn) return;
+  const stageNum = Number(btn.dataset.travelStage);
+  if (engine.travelToWorld(stageNum)) {
+    lastWorldRenderSig = '';
+    renderWorldTab();
+    syncUi();
+  }
+});
 
 /* --------------------------------------------------------------------------
    Viral Collector Trading Card Modal (PNG Download / Web Share / Copy)
@@ -1228,6 +1340,19 @@ function syncUi() {
   ui.questReward.textContent = q.completed
     ? '🎁 RÉCLAMER !'
     : `+${formatNum(q.rewardCandy)} 🍬 +${q.rewardBells || 2} 🔔`;
+
+  // Live Random North Pole Event Banner
+  const ev = engine.activeEvent;
+  if (ev && ui.eventPill) {
+    ui.eventPill.hidden = false;
+    ui.eventPill.style.borderColor = ev.color;
+    ui.eventEmoji.textContent = ev.emoji;
+    ui.eventName.textContent = ev.name;
+    ui.eventDesc.textContent = ev.desc;
+    ui.eventTimer.textContent = `${Math.ceil(ev.remaining)}s`;
+  } else if (ui.eventPill) {
+    ui.eventPill.hidden = true;
+  }
 
   // Toast
   if (engine.toastTimer > 0 && engine.toastMessage) {

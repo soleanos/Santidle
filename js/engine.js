@@ -20,6 +20,8 @@ import {
   RAID_COOLDOWN,
   RAID_DURATION,
   BOSS_TIME_LIMIT,
+  ELITE_AFFIXES,
+  RANDOM_EVENTS,
   GUIDED_QUESTS,
   getTreeRarityWeights,
   getTreeUpgradeCost,
@@ -53,7 +55,7 @@ export class SantidleEngine {
     this.recoverTimer = 0;
     this.farmKillsSinceLoss = 0;
 
-    // Boss 30s Time Limit & Pinata Raid Express runtime
+    // Boss 26s Time Limit & Pinata Raid Express runtime
     this.bossTimer = 0;
     this.bossTimeMax = BOSS_TIME_LIMIT;
     this.raidActive = false;
@@ -63,6 +65,10 @@ export class SantidleEngine {
     this.raidBellsEarned = 0;
     this._preRaidEncounter = 0;
     this._preRaidFarming = false;
+
+    // Random Live North Pole Events
+    this.activeEvent = null;
+    this.eventCooldown = 24 + Math.random() * 14;
 
     // Normalized arena coordinates (0..1)
     this.santaX = 0.30;
@@ -273,11 +279,13 @@ export class SantidleEngine {
 
     const regen = (2.8 + (u.coat - 1) * 2.2) * (1 + rb.hpMult + gearHp) * pm;
 
+    const evId = this.activeEvent ? this.activeEvent.id : null;
     const baseAs = Math.min(3.8, (0.98 + (u.boots - 1) * 0.085) * (1 + gearGloves * 0.32));
     const cocoaBoost = this.state.skills.hotCocoa.active > 0 ? 1.6 : 1.0;
     const turboBoost = this.state.skills.rudolphTurbo.active > 0 ? 1.55 : 1.0;
     const feverAsBoost = this.feverActive > 0 ? 1.65 : 1.0;
-    const attackSpeed = baseAs * cocoaBoost * turboBoost * feverAsBoost;
+    const eventAsBoost = evId === 'aurora_chime' ? 1.4 : 1.0;
+    const attackSpeed = baseAs * cocoaBoost * turboBoost * feverAsBoost * eventAsBoost;
 
     const critChance = Math.min(
       0.9,
@@ -289,6 +297,7 @@ export class SantidleEngine {
       (1 + rb.companionMult + cb.companionMult + gearBoots * 0.65) *
       pm *
       turboBoost *
+      eventAsBoost *
       (this.feverActive > 0 ? 1.35 : 1.0);
 
     const reindeerDps =
@@ -318,9 +327,11 @@ export class SantidleEngine {
     const shieldDR = this.state.skills.frostShield.active > 0 ? 0.6 : 0;
     const damageReduction = 1 - (1 - bearArmor) * (1 - shieldDR);
 
+    const eventCandyBoost = evId === 'treasure_ambush' ? 3.0 : evId === 'krampus_curse' ? 2.5 : 1.0;
     const candyBonusMult =
       (1 + u.reindeer * 0.12 + u.sack * 0.05 + rb.candyMult + cb.candyMult + gearCandy) *
       pm *
+      eventCandyBoost *
       (this.state.skills.rudolphTurbo.active > 0 ? 2.0 : 1.0) *
       (this.feverActive > 0 ? 2.0 : 1.0);
 
@@ -363,7 +374,7 @@ export class SantidleEngine {
       cdr: Math.min(0.48, rb.cdr + cb.cdr),
       doubleStrikeChance: cb.doubleStrikeChance,
       breakMult: 1 + cb.breakMult,
-      feverGainMult: 1 + rb.feverMult + cb.feverMult + u.sack * 0.08 + gearHat * 0.45,
+      feverGainMult: (1 + rb.feverMult + cb.feverMult + u.sack * 0.08 + gearHat * 0.45) * (evId === 'star_shower' ? 1.6 : 1.0),
     };
   }
 
@@ -1133,7 +1144,7 @@ export class SantidleEngine {
           t: 0,
           duration: 0.21 + t * 0.06,
           damage: this.stats.clickDamage,
-          isCrit: Math.random() < this.stats.critChance,
+          isCrit: (this.activeEvent?.id === 'star_shower') || Math.random() < this.stats.critChance,
           isPlayerClick: true,
         });
       }
@@ -1155,6 +1166,43 @@ export class SantidleEngine {
     this.phase = 'travel';
     this.phaseTimer = 0.45;
     this.logMessage = 'Le Père Noël fonce défier le Boss du niveau !';
+  }
+
+  travelToWorld(targetStage) {
+    if (this.raidActive) return false;
+    const clamped = Math.max(1, Math.min(this.state.bestStage, Math.floor(targetStage)));
+    if (clamped === this.state.stage) return false;
+    this.state.stage = clamped;
+    this.state.encounterIndex = 0;
+    this.state.farmingStage = false;
+    this.state.hp = this.stats.maxHp;
+    this.enemy = null;
+    this.bossTimer = 0;
+    this.phase = 'travel';
+    this.phaseTimer = 0.5;
+    const b = getBiomeForStage(clamped);
+    this.audio.playTabSwitch();
+    this._spawnSparkleBurst(this.santaX, 0.6, b.ambientColor || '#ffd984', 18);
+    this.showToast(`🗺️ Voyage vers Niv. ${clamped} — ${b.badge} ${b.name} !`);
+    this.save();
+    return true;
+  }
+
+  _triggerRandomEvent() {
+    if (this.raidActive || this.activeEvent) return;
+    const ev = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    this.activeEvent = { ...ev, remaining: ev.duration, maxDuration: ev.duration };
+    if (ev.id === 'hearth_warmth') {
+      const heal = Math.round(this.stats.maxHp * 0.6);
+      this.state.hp = Math.min(this.stats.maxHp, this.state.hp + heal);
+      this._spawnFloatingText(this.santaX, 0.42, `+${formatNum(heal)} PV ☕`, '#fb923c', true);
+    }
+    this.recalcDerived(false);
+    this.audio.playGoldenSleigh();
+    this._spawnImpactRing(this.santaX, 0.58, ev.color, 64);
+    this._spawnSparkleBurst(this.santaX, 0.52, ev.color, 22);
+    this.showToast(`${ev.emoji} ÉVÉNEMENT : ${ev.name} — ${ev.desc}`);
+    this.logMessage = `${ev.emoji} ${ev.name} : ${ev.desc}`;
   }
 
   /* ------------------------------------------------------------------------
@@ -1182,38 +1230,54 @@ export class SantidleEngine {
     const def = ENEMY_TYPES[enemyKey];
     this._recordDiscovery(enemyKey);
 
-    // Tuned difficulty curve v4.2: real RPG challenge requiring Sapin gear, companions, skills & boss breaks!
-    const tourMult = 1 + (tour - 1) * 0.85;
-    const stageHpScale = (36 * Math.pow(1.56, stage - 1) + (stage - 1) * 24) * tourMult;
-    const stageAtkScale = (6.2 * Math.pow(1.40, stage - 1) + (stage - 1) * 2.6) * (1 + (tour - 1) * 0.60);
-    const stageCandyScale = (8.8 + (stage - 1) * 4.2) * Math.pow(1.31, stage - 1);
+    // Tuned difficulty curve v6.0: steeper RPG challenge + Elite monsters + Boss Enrage!
+    const tourMult = 1 + (tour - 1) * 1.15;
+    const stageHpScale = (40 * Math.pow(1.62, stage - 1) + (stage - 1) * 28) * tourMult;
+    const stageAtkScale = (7.2 * Math.pow(1.46, stage - 1) + (stage - 1) * 3.1) * (1 + (tour - 1) * 0.80);
+    const stageCandyScale = (9.2 + (stage - 1) * 4.5) * Math.pow(1.32, stage - 1);
 
-    const bossHpBoost = isBoss ? 1.22 : 1.0;
-    const bossAtkBoost = isBoss ? 1.18 : 1.0;
-    const maxHp = Math.round(stageHpScale * def.hpMult * bossHpBoost);
-    const atk = Math.max(4, Math.round(stageAtkScale * def.atkMult * bossAtkBoost));
-    const candyReward = Math.max(4, Math.round(stageCandyScale * def.candyMult));
+    // Elite affix chance on non-boss enemies starting from Stage 2
+    let eliteAffix = null;
+    if (!isBoss && stage >= 2) {
+      const eliteChance = Math.min(0.38, 0.22 + (stage - 2) * 0.015);
+      if (Math.random() < eliteChance) {
+        eliteAffix = ELITE_AFFIXES[Math.floor(Math.random() * ELITE_AFFIXES.length)];
+      }
+    }
+
+    const evId = this.activeEvent ? this.activeEvent.id : null;
+    const evHpMult = evId === 'krampus_curse' ? 1.35 : 1.0;
+    const evAtkMult = evId === 'krampus_curse' ? 1.35 : evId === 'blizzard' ? 1.25 : 1.0;
+
+    const bossHpBoost = isBoss ? 1.28 : (eliteAffix ? eliteAffix.hpMult : 1.0);
+    const bossAtkBoost = isBoss ? 1.24 : (eliteAffix ? eliteAffix.atkMult : 1.0);
+    const maxHp = Math.round(stageHpScale * def.hpMult * bossHpBoost * evHpMult);
+    const atk = Math.max(4, Math.round(stageAtkScale * def.atkMult * bossAtkBoost * evAtkMult));
+    const candyReward = Math.max(4, Math.round(stageCandyScale * def.candyMult * (eliteAffix ? 1.85 : 1.0)));
 
     this.enemy = {
       key: enemyKey,
-      name: def.name,
+      name: eliteAffix ? `${eliteAffix.label} ${def.name}` : def.name,
       sprite: def.sprite,
       maxHp,
       hp: maxHp,
       atk,
       candyReward,
-      scale: def.scale,
-      attackInterval: Math.max(0.85, def.attackInterval * (isBoss ? 0.92 : 0.96)),
+      scale: def.scale * (eliteAffix ? 1.1 : 1.0),
+      attackInterval: Math.max(0.78, (def.attackInterval * (isBoss ? 0.90 : 0.95)) / (eliteAffix ? eliteAffix.speedMult : 1.0)),
       specialName: def.specialName || 'Coup Puissant',
       isBoss: Boolean(def.isBoss),
+      isElite: Boolean(eliteAffix),
+      eliteColor: eliteAffix ? eliteAffix.color : null,
+      enraged: false,
       isRaid: false,
       flying: Boolean(def.flying),
-      specialCooldown: Math.max(3.2, 4.8 - Math.min(1.4, stage * 0.09)),
+      specialCooldown: Math.max(3.0, 4.5 - Math.min(1.4, stage * 0.09)),
       charging: false,
       chargeProgress: 0,
-      chargeDuration: Math.max(1.9, 2.55 - Math.min(0.55, stage * 0.03)),
-      breakMax: Math.max(28, Math.round(maxHp * 0.25)),
-      breakHp: Math.max(28, Math.round(maxHp * 0.25)),
+      chargeDuration: Math.max(1.85, 2.45 - Math.min(0.55, stage * 0.03)),
+      breakMax: Math.max(30, Math.round(maxHp * 0.26)),
+      breakHp: Math.max(30, Math.round(maxHp * 0.26)),
       stunTimer: 0,
     };
 
@@ -1285,14 +1349,21 @@ export class SantidleEngine {
     this.state.totalKills += 1;
 
     // Clochettes Magiques drops for the Grand Sapin Magique!
+    const evId = this.activeEvent ? this.activeEvent.id : null;
+    const xpMult = evId === 'blizzard' ? 2 : 1;
     let bellsDrop = 0;
     if (defeated.isBoss) {
       bellsDrop = 3;
-      this.addHeroXp(18 + this.state.stage * 2);
+      this.addHeroXp((18 + this.state.stage * 2) * xpMult);
+    } else if (defeated.isElite) {
+      bellsDrop = 1;
+      this.addHeroXp(8 * xpMult);
     } else if (Math.random() < 0.58) {
       bellsDrop = 1;
-      this.addHeroXp(3);
+      this.addHeroXp(3 * xpMult);
     }
+    if (evId === 'treasure_ambush') bellsDrop += 2;
+    else if (evId === 'aurora_chime' || evId === 'krampus_curse') bellsDrop += 1;
     if (bellsDrop > 0) {
       this.state.bellsCurrency = (this.state.bellsCurrency || 0) + bellsDrop;
     }
@@ -1497,9 +1568,25 @@ export class SantidleEngine {
       }
     }
 
+    // Random Live North Pole Events ticker
+    if (this.activeEvent) {
+      this.activeEvent.remaining -= step;
+      if (this.activeEvent.remaining <= 0) {
+        this.activeEvent = null;
+        this.eventCooldown = 32 + Math.random() * 18;
+        this.recalcDerived(false);
+      }
+    } else if (!this.raidActive && (this.phase === 'combat' || this.phase === 'travel')) {
+      this.eventCooldown -= step;
+      if (this.eventCooldown <= 0) {
+        this._triggerRandomEvent();
+      }
+    }
+
+    const cdTickMult = this.activeEvent?.id === 'hearth_warmth' ? 2.0 : 1.0;
     let skillChanged = false;
     for (const sk of Object.values(this.state.skills)) {
-      if (sk.cd > 0) sk.cd = Math.max(0, sk.cd - step);
+      if (sk.cd > 0) sk.cd = Math.max(0, sk.cd - step * cdTickMult);
       if (sk.active > 0) {
         sk.active = Math.max(0, sk.active - step);
         if (sk.active === 0) skillChanged = true;
@@ -1601,6 +1688,13 @@ export class SantidleEngine {
           }
         } else if (this.enemy.isBoss && this.bossTimer > 0) {
           this.bossTimer -= step;
+          if (!this.enemy.enraged && this.bossTimer <= 10) {
+            this.enemy.enraged = true;
+            this.screenShake = Math.max(this.screenShake, 0.35);
+            this._spawnImpactRing(this.enemyX, 0.6, '#ef4444', 64);
+            this._spawnFloatingText(this.enemyX, 0.34, '🔥 ENRAGÉ !', '#ef4444', true);
+            this.showToast(`🔥 ${this.enemy.name} entre en RAGE ! (+45% vitesse, +30% ATK)`);
+          }
           if (this.bossTimer <= 0) {
             this._onSantaDefeated('timeout');
             return;
@@ -1657,7 +1751,7 @@ export class SantidleEngine {
               this._bossUnleashSpecial();
             }
           } else {
-            this.enemyAttackTimer -= step;
+            this.enemyAttackTimer -= step * (this.enemy.enraged ? 1.45 : 1.0);
             if (this.enemyAttackTimer <= 0) {
               this.enemyAttackTimer = this.enemy.attackInterval;
               this._enemyStrike();
@@ -1848,7 +1942,7 @@ export class SantidleEngine {
     if (!this.enemy || this.enemy.hp <= 0 || this.enemy.isRaid) return;
     this.enemyLunge = 1.0;
     this.santaHitFlash = 0.9;
-    const raw = this.enemy.atk * (0.92 + Math.random() * 0.16);
+    const raw = this.enemy.atk * (this.enemy.enraged ? 1.3 : 1.0) * (0.92 + Math.random() * 0.16);
     const dmg = Math.max(1, Math.round(raw * (1 - this.stats.damageReduction)));
     this.state.hp = Math.max(0, this.state.hp - dmg);
     const shielded = this.state.skills.frostShield.active > 0;
