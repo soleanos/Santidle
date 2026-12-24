@@ -803,7 +803,7 @@ export function getClassRank(heroLevel) {
 
 export const RAID_COOLDOWN = 75;
 export const RAID_DURATION = 18;
-export const BOSS_TIME_LIMIT = 30;
+export const BOSS_TIME_LIMIT = 28;
 
 export const RELICS = [
   {

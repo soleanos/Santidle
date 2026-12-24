@@ -143,6 +143,7 @@ export class SantidleEngine {
       treeLevel: 1,
       totalTreePulls: 0,
       autoTree: false,
+      autoRecycle: false,
       pendingGear: null,
       raidCooldown: 0,
       raidsCompleted: 0,
@@ -505,9 +506,11 @@ export class SantidleEngine {
     this.audio.playTreePull(item.rarityIdx);
     this._spawnSparkleBurst(this.santaX, 0.56, item.rarityColor, item.rarityIdx >= 3 ? 24 : 10);
 
+    const current = this.state.gear[item.slotKey];
+    const isUpgrade = !current || item.cpDelta > 0;
+
     if (fromAuto) {
-      const current = this.state.gear[item.slotKey];
-      if (!current || item.cpDelta > 0) {
+      if (isUpgrade) {
         if (current) this._grantGearSalvage(current);
         this.state.gear[item.slotKey] = item;
         this.recalcDerived(false);
@@ -522,9 +525,105 @@ export class SantidleEngine {
       return item;
     }
 
+    // Auto-Recycle mode on manual pull: immediately recycle weaker/equal drops!
+    if (this.state.autoRecycle && !isUpgrade) {
+      const { xpGain, candyGain } = this._grantGearSalvage(item);
+      this.audio.playBell(920, 0.03, 0.11);
+      this.showToast(`♻️ Auto-recyclé (${item.rarityLabel}) : +${xpGain} XP & +${formatNum(candyGain)} 🍬`);
+      this.save();
+      return item;
+    }
+
     this.state.pendingGear = item;
     this.save();
     return item;
+  }
+
+  pullAndAutoRecycleAll() {
+    let pulls = 0;
+    let equipped = 0;
+    let recycled = 0;
+    let totalXp = 0;
+    let totalCandy = 0;
+    let bestRarityIdx = 0;
+    let bestItem = null;
+
+    // Resolve any pending item first
+    if (this.state.pendingGear) {
+      const pending = this.state.pendingGear;
+      const cur = this.state.gear[pending.slotKey];
+      if (!cur || pending.cpDelta > 0) {
+        if (cur) {
+          const sal = this._grantGearSalvage(cur);
+          totalXp += sal.xpGain;
+          totalCandy += sal.candyGain;
+          recycled += 1;
+        } else {
+          this.addHeroXp(8);
+          totalXp += 8;
+        }
+        this.state.gear[pending.slotKey] = pending;
+        equipped += 1;
+        this.recalcDerived(false);
+      } else {
+        const sal = this._grantGearSalvage(pending);
+        totalXp += sal.xpGain;
+        totalCandy += sal.candyGain;
+        recycled += 1;
+      }
+      this.state.pendingGear = null;
+    }
+
+    const maxBatch = 200;
+    while (this.canPullMagicTree() && pulls < maxBatch) {
+      this.state.bellsCurrency -= TREE_PULL_COST;
+      this.state.totalTreePulls = (this.state.totalTreePulls || 0) + 1;
+      pulls += 1;
+
+      const item = this._rollTreeItem();
+      if (item.rarityIdx > bestRarityIdx) {
+        bestRarityIdx = item.rarityIdx;
+        bestItem = item;
+      }
+
+      const current = this.state.gear[item.slotKey];
+      if (!current || item.cpDelta > 0) {
+        if (current) {
+          const sal = this._grantGearSalvage(current);
+          totalXp += sal.xpGain;
+          totalCandy += sal.candyGain;
+          recycled += 1;
+        } else {
+          this.addHeroXp(8);
+          totalXp += 8;
+        }
+        this.state.gear[item.slotKey] = item;
+        equipped += 1;
+        this.recalcDerived(false);
+      } else {
+        const sal = this._grantGearSalvage(item);
+        totalXp += sal.xpGain;
+        totalCandy += sal.candyGain;
+        recycled += 1;
+      }
+    }
+
+    if (pulls === 0 && recycled === 0 && equipped === 0) return null;
+
+    this.treeShake = 1.0;
+    this.audio.playTreePull(Math.max(2, bestRarityIdx));
+    this.screenShake = Math.max(this.screenShake, 0.25);
+    const fxColor = bestItem ? bestItem.rarityColor : '#ffd984';
+    this._spawnImpactRing(this.santaX, 0.62, fxColor, 68);
+    this._spawnSparkleBurst(this.santaX, 0.56, fxColor, 28);
+
+    const parts = [];
+    if (pulls > 0) parts.push(`${pulls} tirage${pulls > 1 ? 's' : ''}`);
+    if (equipped > 0) parts.push(`${equipped} équipé${equipped > 1 ? 's' : ''}`);
+    if (recycled > 0) parts.push(`${recycled} recyclé${recycled > 1 ? 's' : ''}`);
+    this.showToast(`♻️ ${parts.join(' · ')} → +${formatNum(totalXp)} XP & +${formatNum(totalCandy)} 🍬 !`);
+    this.save();
+    return { pulls, equipped, recycled, totalXp, totalCandy };
   }
 
   equipPendingGear() {
@@ -1083,14 +1182,16 @@ export class SantidleEngine {
     const def = ENEMY_TYPES[enemyKey];
     this._recordDiscovery(enemyKey);
 
-    // Tuned difficulty curve: real challenge requiring Magic Tree gear, companions, skills & breaks!
-    const tourMult = 1 + (tour - 1) * 0.65;
-    const stageHpScale = (28 * Math.pow(1.48, stage - 1) + (stage - 1) * 18) * tourMult;
-    const stageAtkScale = (4.8 * Math.pow(1.34, stage - 1) + (stage - 1) * 1.95) * (1 + (tour - 1) * 0.45);
-    const stageCandyScale = (8.2 + (stage - 1) * 4.0) * Math.pow(1.30, stage - 1);
+    // Tuned difficulty curve v4.2: real RPG challenge requiring Sapin gear, companions, skills & boss breaks!
+    const tourMult = 1 + (tour - 1) * 0.85;
+    const stageHpScale = (36 * Math.pow(1.56, stage - 1) + (stage - 1) * 24) * tourMult;
+    const stageAtkScale = (6.2 * Math.pow(1.40, stage - 1) + (stage - 1) * 2.6) * (1 + (tour - 1) * 0.60);
+    const stageCandyScale = (8.8 + (stage - 1) * 4.2) * Math.pow(1.31, stage - 1);
 
-    const maxHp = Math.round(stageHpScale * def.hpMult);
-    const atk = Math.max(3, Math.round(stageAtkScale * def.atkMult));
+    const bossHpBoost = isBoss ? 1.22 : 1.0;
+    const bossAtkBoost = isBoss ? 1.18 : 1.0;
+    const maxHp = Math.round(stageHpScale * def.hpMult * bossHpBoost);
+    const atk = Math.max(4, Math.round(stageAtkScale * def.atkMult * bossAtkBoost));
     const candyReward = Math.max(4, Math.round(stageCandyScale * def.candyMult));
 
     this.enemy = {
@@ -1102,17 +1203,17 @@ export class SantidleEngine {
       atk,
       candyReward,
       scale: def.scale,
-      attackInterval: def.attackInterval,
+      attackInterval: Math.max(0.85, def.attackInterval * (isBoss ? 0.92 : 0.96)),
       specialName: def.specialName || 'Coup Puissant',
       isBoss: Boolean(def.isBoss),
       isRaid: false,
       flying: Boolean(def.flying),
-      specialCooldown: Math.max(3.6, 5.2 - Math.min(1.4, stage * 0.08)),
+      specialCooldown: Math.max(3.2, 4.8 - Math.min(1.4, stage * 0.09)),
       charging: false,
       chargeProgress: 0,
-      chargeDuration: Math.max(2.1, 2.75 - Math.min(0.55, stage * 0.03)),
-      breakMax: Math.max(22, Math.round(maxHp * 0.22)),
-      breakHp: Math.max(22, Math.round(maxHp * 0.22)),
+      chargeDuration: Math.max(1.9, 2.55 - Math.min(0.55, stage * 0.03)),
+      breakMax: Math.max(28, Math.round(maxHp * 0.25)),
+      breakHp: Math.max(28, Math.round(maxHp * 0.25)),
       stunTimer: 0,
     };
 
@@ -1325,6 +1426,7 @@ export class SantidleEngine {
       treeLevel: this.state.treeLevel,
       totalTreePulls: this.state.totalTreePulls,
       autoTree: this.state.autoTree,
+      autoRecycle: this.state.autoRecycle,
       pendingGear: this.state.pendingGear,
       raidsCompleted: this.state.raidsCompleted,
       unlockedRelics: [...this.state.unlockedRelics],
@@ -1370,10 +1472,10 @@ export class SantidleEngine {
     }
 
     // Auto-Sapin Gacha Loop (Legend-of-Mushroom style!)
-    if (this.state.autoTree && !this.state.pendingGear && this.canPullMagicTree()) {
+    if (this.state.autoTree && this.canPullMagicTree()) {
       this.autoTreeTimer -= step;
       if (this.autoTreeTimer <= 0) {
-        this.autoTreeTimer = 0.65;
+        this.autoTreeTimer = 0.45;
         this.pullMagicTree(true);
       }
     }
@@ -1456,7 +1558,7 @@ export class SantidleEngine {
     this.screenShake = Math.max(0, this.screenShake - step * 2.2);
 
     if (this.phase !== 'recovering' && this.state.hp < this.stats.maxHp) {
-      const regenMult = this.phase === 'travel' || this.phase === 'approach_house' ? 3.2 : 0.75;
+      const regenMult = this.phase === 'travel' || this.phase === 'approach_house' ? 3.2 : 0.55;
       this.state.hp = Math.min(this.stats.maxHp, this.state.hp + this.stats.regen * regenMult * step);
     }
 
@@ -1763,7 +1865,7 @@ export class SantidleEngine {
     this.santaHitFlash = 1.0;
     this.screenShake = Math.max(this.screenShake, 0.38);
 
-    const raw = this.enemy.atk * 2.05;
+    const raw = this.enemy.atk * 2.35;
     const dmg = Math.max(3, Math.round(raw * (1 - this.stats.damageReduction)));
     this.state.hp = Math.max(0, this.state.hp - dmg);
     this._spawnImpactRing(this.santaX, 0.64, '#ef4444', 56);

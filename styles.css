@@ -2673,12 +2673,436 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
   gap: 8px;
 }
 
+/* ==========================================================================
+   Santidle v5.0 — Authentic Fantasy Mobile RPG Game UI Overhaul
+   Chunky Beveled 3D Frames · Carved Gold Trim · Arcade Gauges · Game Dock
+   ========================================================================== */
+
+:root {
+  --in-oklab: ;
+  --in-oklch: ;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --rpg-wood-top: #261b2f;
+  --rpg-wood-mid: #17152a;
+  --rpg-wood-deep: #0c0d1c;
+  --rpg-gold-rim: #f7c348;
+  --rpg-gold-dark: #7d4708;
+  --rpg-card-edge: rgba(255, 224, 150, 0.24);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+    --in-oklch: in oklch;
+  }
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0, 0.08 4%, 0.34 10%, 0.78 20%, 1.08 32%, 1.12 40%, 1.03 54%, 0.99 72%, 1
+    );
+  }
+}
+
+/* Rich RPG Starry Frost-Board Backdrop */
+.app-shell {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(245, 185, 66, 0.10), transparent 42%),
+    radial-gradient(circle at 80% 100%, rgba(14, 165, 233, 0.12), transparent 45%),
+    linear-gradient(180deg var(--in-oklab), #091224 0%, #10162d 55%, #0c1022 100%);
+}
+
+/* Chunkier Arcade 3D Buttons with Spring Pop & Specular Shine */
+.rpg-3d-btn {
+  border-radius: 14px;
+  border-width: 2px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 6px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 180ms var(--ease-spring),
+    filter 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.rpg-3d-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.015);
+  filter: brightness(1.08);
+}
+
+.rpg-3d-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.97);
+}
+
+.rpg-3d-btn--gold {
+  color: #3b1c00;
+  text-shadow: 0 1px 0 rgba(255, 245, 200, 0.7);
+  background: linear-gradient(180deg var(--in-oklab), #fff0a6 0%, #f7b731 55%, #de8614 100%);
+  border-color: #fff6c9;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 5px 0 #8a4a05,
+    0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.rpg-3d-btn--emerald {
+  background: linear-gradient(180deg var(--in-oklab), #5ef2a5 0%, #18b56c 55%, #0e874e 100%);
+  border-color: #a7f3d0;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 5px 0 #074f2d,
+    0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.rpg-3d-btn--blue {
+  background: linear-gradient(180deg var(--in-oklab), #67d7ff 0%, #0ea5e9 55%, #0275b5 100%);
+  border-color: #bae6fd;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 5px 0 #074a75,
+    0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.rpg-3d-btn--crimson {
+  background: linear-gradient(180deg var(--in-oklab), #ff6b6b 0%, #d92632 55%, #a81520 100%);
+  border-color: #fecaca;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    0 5px 0 #660d14,
+    0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Ornate Game-Frame Battle Stage */
+.arena-stage {
+  border-bottom: 4px solid var(--rpg-gold-rim);
+  box-shadow:
+    0 3px 0 var(--rpg-gold-dark),
+    0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+/* RPG Hero Crest & Sculpted Resource Counters */
+.hero-plate {
+  padding: 4px 10px 4px 4px;
+  border-radius: 16px;
+  background: linear-gradient(180deg var(--in-oklab), rgba(22, 26, 52, 0.92), rgba(10, 14, 30, 0.95));
+  border: 2px solid rgba(247, 195, 72, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.35),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.hero-avatar-ring {
+  border-radius: 13px;
+  padding: 2.5px;
+  background: linear-gradient(180deg var(--in-oklab), #fff0a6 0%, #f5b942 50%, #8c4d08 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.7),
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+
+.cp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg var(--in-oklab), #422505, #241202);
+  border: 1.5px solid #f5b942;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.res-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg var(--in-oklab), rgba(14, 20, 42, 0.94), rgba(7, 11, 24, 0.96));
+  border: 2px solid rgba(255, 224, 150, 0.35);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.65),
+    0 3px 0 rgba(0, 0, 0, 0.45);
+  font-family: var(--font-game);
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.75);
+}
+
+.res-pill--candy { border-color: rgba(255, 130, 150, 0.55); }
+.res-pill--bells { border-color: rgba(251, 191, 36, 0.65); }
+.res-pill--gifts { border-color: rgba(94, 234, 212, 0.55); }
+
+/* Chunky Game-Icon Top Buttons */
+.hud-fab {
+  border-radius: 12px;
+  background: linear-gradient(180deg var(--in-oklab), #283a66 0%, #162240 100%);
+  border: 2px solid rgba(255, 232, 175, 0.34);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 #090f20,
+    0 5px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 160ms var(--ease-spring), filter 120ms ease;
+}
+
+.hud-fab:active {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 1px 0 #090f20;
+}
+
+.hud-fab--share {
+  background: linear-gradient(180deg var(--in-oklab), #ffd86b 0%, #e08e16 100%);
+  border-color: #fff3c4;
+  color: #3a1c00;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #824705;
+}
+
+.stage-banner-pill {
+  background: linear-gradient(180deg var(--in-oklab), rgba(20, 28, 56, 0.94), rgba(10, 15, 32, 0.96));
+  border: 2px solid rgba(247, 195, 72, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.stage-badge {
+  background: linear-gradient(180deg var(--in-oklab), #ff5c66, #c41d29);
+  border: 1.5px solid #fecaca;
+  box-shadow: 0 2px 0 #700d15;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Carved Arcade Combat Console (HP, Fever & Skill Orbs) */
+.combat-bar {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.018) 0 10px,
+      transparent 10px 20px
+    ),
+    linear-gradient(180deg var(--in-oklab), #1a2442 0%, #10172d 100%);
+  border-top: 2px solid rgba(255, 224, 140, 0.35);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.gauge-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #070c18;
+  border: 2px solid rgba(255, 232, 175, 0.25);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+
+.gauge-fill--hp {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.16) 0 8px,
+      transparent 8px 16px
+    ),
+    linear-gradient(180deg var(--in-oklab), #6ee7a8 0%, #16a34a 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.gauge-fill--fever {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.22) 0 8px,
+      transparent 8px 16px
+    ),
+    linear-gradient(180deg var(--in-oklab), #fff099 0%, #f59e0b 60%, #d97706 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.skill-orb {
+  border-radius: 14px;
+  border: 2px solid rgba(247, 195, 72, 0.55);
+  background: linear-gradient(180deg var(--in-oklab), #273b6e 0%, #142142 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.26),
+    0 4px 0 #091024,
+    0 6px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 170ms var(--ease-spring), filter 120ms ease;
+}
+
+.skill-orb:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+  border-color: #fff0a6;
+}
+
+.skill-orb:active:not(:disabled) {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 1px 0 #091024;
+}
+
+.skill-orb.is-active-buff {
+  border-color: #fff0a6;
+  box-shadow:
+    0 0 16px rgba(251, 191, 36, 0.55),
+    0 4px 0 #8a4a05;
+}
+
+/* Ornate RPG Quest Scroll Strip */
+.quest-strip {
+  background: linear-gradient(90deg var(--in-oklab), #212e54 0%, #2a2146 55%, #1e2a4d 100%);
+  border-bottom: 2.5px solid rgba(247, 195, 72, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 190, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.quest-strip.is-ready {
+  background: linear-gradient(90deg var(--in-oklab), #3f2b09 0%, #634009 50%, #3f2b09 100%);
+  border-bottom-color: #ffe38f;
+  box-shadow: inset 0 0 18px rgba(255, 215, 90, 0.25);
+}
+
+.quest-tag {
+  background: linear-gradient(180deg var(--in-oklab), #f5b942, #c97d10);
+  color: #2f1600;
+  border-radius: 8px;
+  font-family: var(--font-game);
+  box-shadow: 0 2px 0 #6e3b03;
+}
+
+/* RPG Deck Body Texture & Beveled Cards */
+.deck-column {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 185, 66, 0.08), transparent 45%),
+    linear-gradient(180deg var(--in-oklab), #121b33 0%, #0b1122 100%);
+}
+
+.tree-shrine,
+.rpg-row-card,
+.class-awaken-box,
+.chest-banner,
+.prestige-card,
+.loot-compare-card {
+  border-width: 2px;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 245, 210, 0.16),
+    0 4px 0 rgba(5, 9, 20, 0.85),
+    0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.tree-shrine {
+  background:
+    radial-gradient(circle at 18% 35%, rgba(52, 211, 153, 0.22), transparent 55%),
+    linear-gradient(180deg var(--in-oklab), #1a3357 0%, #101e3b 100%);
+  border-color: rgba(247, 195, 72, 0.55);
+}
+
+.rpg-row-card {
+  background: linear-gradient(180deg var(--in-oklab), #1c2e54 0%, #121f3d 100%);
+  border-color: rgba(148, 179, 232, 0.28);
+}
+
+.rpg-row-card.is-affordable {
+  border-color: rgba(74, 222, 128, 0.65);
+  background: linear-gradient(180deg var(--in-oklab), #1c3a54 0%, #11243b 100%);
+}
+
+.gear-card--v4 {
+  border-width: 2px;
+  border-radius: 13px;
+  background: linear-gradient(180deg var(--in-oklab), #19294a 0%, #0f1930 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 rgba(5, 9, 20, 0.8);
+}
+
+.gear-card--v4 .gear-card-top {
+  gap: 4px;
+}
+
+.gear-card--v4 .gear-rarity {
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+/* Tree Batch & Auto-Recycle Toggles Row */
+.tree-actions-row {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr 1.05fr;
+  gap: 6px;
+}
+
+.tree-toggles-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tree-toggles-row .auto-pill {
+  width: 100%;
+  justify-content: center;
+  min-block-size: 32px;
+  padding: 5px 8px;
+  border-radius: 11px;
+  border: 2px solid rgba(255, 230, 170, 0.22);
+  background: linear-gradient(180deg var(--in-oklab), #1a2747, #10182e);
+  box-shadow: 0 3px 0 #070c18;
+  font-family: var(--font-game);
+  font-size: 0.74rem;
+}
+
+.tree-toggles-row .auto-pill[aria-pressed="true"] {
+  border-color: #6ee7b7;
+  background: linear-gradient(180deg var(--in-oklab), #155e43, #0c3b2a);
+  color: #d1fae5;
+  box-shadow: 0 3px 0 #062117, 0 0 12px rgba(52, 211, 153, 0.35);
+}
+
+/* Chunky Carved Game Bottom Dock */
+.bottom-nav {
+  background: linear-gradient(180deg var(--in-oklab), #1b2747 0%, #0d1428 100%);
+  border-top: 3px solid var(--rpg-gold-rim);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 190, 0.25),
+    0 -6px 20px rgba(0, 0, 0, 0.55);
+  padding-top: 6px;
+  gap: 5px;
+}
+
+.nav-tab {
+  border-radius: 13px;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg var(--in-oklab), rgba(29, 44, 78, 0.7), rgba(15, 23, 44, 0.85));
+  box-shadow: 0 3px 0 rgba(5, 9, 20, 0.75);
+  transition: transform 200ms var(--ease-spring), border-color 140ms ease, background 140ms ease;
+}
+
+.nav-tab.is-active {
+  transform: translateY(-4px) scale(1.03);
+  border-color: #ffe38f;
+  background: linear-gradient(180deg var(--in-oklab), #f5b942 0%, #c9770e 100%);
+  color: #361a00;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 #7a4204,
+    0 6px 16px rgba(245, 185, 66, 0.38);
+}
+
+.nav-tab.is-active .nav-tab-label {
+  color: #361a00;
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 240, 190, 0.65);
+}
+
+.nav-tab-icon {
+  font-size: 1.25rem;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+
 @media (max-width: 440px) {
   .gear-grid--six {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .share-actions-row {
     grid-template-columns: 1fr;
+  }
+  .tree-actions-row .rpg-3d-btn {
+    padding: 6px 6px;
+    font-size: 0.76rem;
   }
 }
 
@@ -2688,6 +3112,12 @@ dialog.modal-dialog[open]:where(:not([data-closing])) {
   .chest-banner.is-ready .chest-img,
   .tree-shrine.is-shaking .tree-shrine-img {
     animation: none;
+  }
+  .rpg-3d-btn,
+  .skill-orb,
+  .nav-tab,
+  .hud-fab {
+    transition: none;
   }
   dialog.modal-dialog,
   dialog.modal-dialog::backdrop {

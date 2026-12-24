@@ -163,7 +163,10 @@ const ui = {
   treeBells: document.getElementById('ui-tree-bells'),
   treeRates: document.getElementById('ui-tree-rates'),
   pullTreeBtn: document.getElementById('btn-pull-tree'),
+  pullAllTreeBtn: document.getElementById('btn-pull-all-tree'),
+  treeAllCost: document.getElementById('ui-tree-all-cost'),
   autoTreeBtn: document.getElementById('btn-auto-tree'),
+  autoRecycleBtn: document.getElementById('btn-auto-recycle'),
   upgradeTreeBtn: document.getElementById('btn-upgrade-tree'),
   treeUpgLabel: document.getElementById('ui-tree-upg-label'),
   treeUpgCost: document.getElementById('ui-tree-upg-cost'),
@@ -434,7 +437,11 @@ function renderTreeTab() {
   }).join('');
 
   ui.pullTreeBtn.disabled = !engine.canPullMagicTree();
+  const bellsAvail = Math.floor(s.bellsCurrency || 0);
+  ui.pullAllTreeBtn.disabled = bellsAvail < 1 && !s.pendingGear;
+  ui.treeAllCost.textContent = `${Math.min(200, bellsAvail)} 🔔`;
   ui.autoTreeBtn.setAttribute('aria-pressed', String(Boolean(s.autoTree)));
+  ui.autoRecycleBtn.setAttribute('aria-pressed', String(Boolean(s.autoRecycle)));
 
   if (treeLvl >= TREE_MAX_LEVEL) {
     ui.upgradeTreeBtn.disabled = true;
@@ -539,10 +546,33 @@ ui.pullTreeBtn.addEventListener('click', () => {
   }
 });
 
+ui.pullAllTreeBtn.addEventListener('click', () => {
+  if (engine.pullAndAutoRecycleAll()) {
+    ui.treeShrine.classList.remove('is-shaking');
+    void ui.treeShrine.offsetWidth;
+    ui.treeShrine.classList.add('is-shaking');
+    renderTreeTab();
+    syncUi();
+  }
+});
+
 ui.autoTreeBtn.addEventListener('click', () => {
   engine.state.autoTree = !engine.state.autoTree;
   engine.save();
   renderTreeTab();
+});
+
+ui.autoRecycleBtn.addEventListener('click', () => {
+  engine.state.autoRecycle = !engine.state.autoRecycle;
+  if (engine.state.autoRecycle && engine.state.pendingGear) {
+    const cur = engine.state.gear[engine.state.pendingGear.slotKey];
+    if (cur && (engine.state.pendingGear.cpDelta || 0) <= 0) {
+      engine.recyclePendingGear();
+    }
+  }
+  engine.save();
+  renderTreeTab();
+  syncUi();
 });
 
 ui.upgradeTreeBtn.addEventListener('click', () => {
@@ -1286,7 +1316,7 @@ function syncUi() {
 
   // Keep active tab reactive
   if (activeTab === 'tree') {
-    const treeSig = `${s.bellsCurrency}|${s.treeLevel}|${s.totalTreePulls}|${s.heroLevel}|${s.heroXp}|${s.autoTree}|${Boolean(s.pendingGear)}|${engine.canUpgradeMagicTree()}`;
+    const treeSig = `${s.bellsCurrency}|${s.treeLevel}|${s.totalTreePulls}|${s.heroLevel}|${s.heroXp}|${s.autoTree}|${s.autoRecycle}|${Boolean(s.pendingGear)}|${engine.canUpgradeMagicTree()}`;
     if (treeSig !== lastTreeSig) {
       lastTreeSig = treeSig;
       renderTreeTab();

@@ -2,14 +2,14 @@
    Santidle v4 — Offline-Capable Service Worker (PWA Installability)
    ========================================================================== */
 
-const CACHE_NAME = 'santidle-v4.1';
+const CACHE_NAME = 'santidle-v5.0';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=4.1',
+  './styles.css?v=5.0',
   './manifest.webmanifest',
-  './js/main.js?v=4.0',
+  './js/main.js?v=5.0',
   './js/engine.js',
   './js/renderer.js',
   './js/data.js',

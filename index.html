@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./styles.css?v=4.1">
+  <link rel="stylesheet" href="./styles.css?v=5.0">
 </head>
 <body data-mode="standard">
   <canvas id="ambient-snow" class="ambient-snow" aria-hidden="true"></canvas>
@@ -342,9 +342,9 @@
                   <span class="btn-cost-row">1 🔔</span>
                 </button>
 
-                <button type="button" id="btn-auto-tree" class="auto-pill tree-auto-btn" aria-pressed="false" title="Équipe automatiquement les objets plus forts et recycle le reste">
-                  <span class="auto-led" aria-hidden="true"></span>
-                  <span>Auto</span>
+                <button type="button" id="btn-pull-all-tree" class="rpg-3d-btn rpg-3d-btn--blue tree-all-btn" title="Secoue toutes vos Clochettes, équipe les meilleurs objets et recycle automatiquement tout le reste !">
+                  <span class="btn-main-txt">♻️ Tout</span>
+                  <span class="btn-cost-row" id="ui-tree-all-cost">0 🔔</span>
                 </button>
 
                 <button type="button" id="btn-upgrade-tree" class="rpg-3d-btn rpg-3d-btn--emerald tree-upg-btn">
@@ -353,6 +353,18 @@
                     <img src="./assets/candy.webp" alt="" width="11" height="14">
                     <span id="ui-tree-upg-cost">260</span>
                   </span>
+                </button>
+              </div>
+
+              <div class="tree-toggles-row">
+                <button type="button" id="btn-auto-tree" class="auto-pill tree-auto-btn" aria-pressed="false" title="Secoue le Sapin en continu, équipe automatiquement les objets plus forts et recycle tout le reste">
+                  <span class="auto-led" aria-hidden="true"></span>
+                  <span>Auto-Sapin</span>
+                </button>
+
+                <button type="button" id="btn-auto-recycle" class="auto-pill tree-auto-btn" aria-pressed="false" title="Recycle automatiquement tout objet moins puissant dès qu'il tombe du Sapin">
+                  <span class="auto-led" aria-hidden="true"></span>
+                  <span>♻️ Recyclage Auto</span>
                 </button>
               </div>
             </div>
@@ -695,6 +707,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./js/main.js?v=4.0"></script>
+  <script type="module" src="./js/main.js?v=5.0"></script>
 </body>
 </html>
